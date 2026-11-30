@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>Rapid Fire</title>
+<style>
+  :root { --ink:#f2f4ff; --cyan:#4df6ff; --pink:#ff4f91; --yellow:#ffe45b; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#090b18; font-family:Impact,"Arial Black",system-ui,sans-serif; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; cursor:crosshair; touch-action:none; }
+  #hud { position:fixed; inset:0; pointer-events:none; color:var(--ink); text-transform:uppercase; letter-spacing:2px; }
+  #top { position:absolute; left:24px; right:24px; top:18px; display:flex; justify-content:space-between; align-items:flex-start; }
+  .label { font:700 12px/1 system-ui,sans-serif; opacity:.72; letter-spacing:3px; }
+  .value { margin-top:4px; font-size:30px; text-shadow:0 3px 0 #0008; }
+  #scoreBox { text-align:left; }
+  #comboBox { text-align:right; }
+  #combo { color:var(--yellow); }
+  #timeWrap { position:absolute; left:50%; transform:translateX(-50%); top:18px; width:min(320px,38vw); text-align:center; }
+  #timeTrack { height:8px; margin-top:8px; background:#ffffff18; border:1px solid #ffffff30; border-radius:20px; overflow:hidden; }
+  #timeBar { height:100%; width:100%; background:linear-gradient(90deg,var(--cyan),var(--yellow),var(--pink)); box-shadow:0 0 14px #fff4; }
+  #center { position:absolute; inset:0; display:grid; place-items:center; text-align:center; pointer-events:none; }
+  .panel { padding:26px 42px 30px; border-radius:4px; background:linear-gradient(135deg,#171b36e8,#090b18d9); border:1px solid #ffffff20; box-shadow:0 18px 60px #0009, inset 0 0 30px #5562ff12; backdrop-filter:blur(8px); }
+  h1 { margin:0; font-size:clamp(54px,10vw,112px); line-height:.85; letter-spacing:-5px; color:white; text-shadow:5px 5px 0 #5663ff,10px 10px 0 #ff4f91; transform:skew(-5deg); }
+  #subtitle { margin:18px 0 22px; color:#bfc9ff; font:800 13px/1.4 system-ui,sans-serif; letter-spacing:4px; }
+  #action { pointer-events:auto; border:0; min-width:190px; padding:14px 22px; border-radius:3px; color:#090b18; background:var(--yellow); font:900 17px/1 system-ui,sans-serif; letter-spacing:2px; text-transform:uppercase; box-shadow:0 6px 0 #b99b29,0 12px 30px #ffe45b33; cursor:pointer; }
+  #action:active { transform:translateY(4px); box-shadow:0 2px 0 #b99b29; }
+  #final { display:none; }
+  #flash { position:fixed; inset:0; pointer-events:none; opacity:0; background:white; }
+  #mute { position:absolute; right:24px; bottom:18px; pointer-events:auto; width:38px; height:38px; border:1px solid #ffffff30; border-radius:50%; color:white; background:#ffffff10; cursor:pointer; font-size:16px; }
+  #crosshair { position:fixed; width:26px; height:26px; margin:-13px 0 0 -13px; border:1px solid #ffffffcc; border-radius:50%; pointer-events:none; opacity:.8; box-shadow:0 0 12px #fff8; }
+  #crosshair:before,#crosshair:after { content:""; position:absolute; background:white; }
+  #crosshair:before { width:36px; height:1px; left:-6px; top:12px; }
+  #crosshair:after { height:36px; width:1px; left:12px; top:-6px; }
+  @media(max-width:700px){ #top{left:12px;right:12px}.value{font-size:22px}.panel{padding:22px}.crosshair{display:none} }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="flash"></div>
+<div id="hud">
+  <div id="top">
+    <div id="scoreBox"><div class="label">Score</div><div class="value" id="score">000000</div></div>
+    <div id="timeWrap"><div class="label">Time</div><div id="timeTrack"><div id="timeBar"></div></div></div>
+    <div id="comboBox"><div class="label">Combo</div><div class="value" id="combo">x1</div></div>
+  </div>
+  <div id="center">
+    <div class="panel" id="startPanel">
+      <h1>RAPID<br>FIRE</h1>
+      <div id="subtitle">30 SEC • HIT THE TARGETS</div>
+      <button id="action">Start Run</button>
+    </div>
+  </div>
+  <button id="mute">♪</button>
+  <div id="crosshair"></div>
+</div>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+let W,H,DPR,targets=[],particles=[],pops=[],last=0,running=false,timeLeft=30,score=0,combo=1,comboTimer=0,best=+(localStorage.rapidFireBest||0),sound=true;
+const colors=['#4df6ff','#ff4f91','#ffe45b','#9d70ff'];
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);resize();
+function rnd(a,b){return a+Math.random()*(b-a)}
+let audio;
+function beep(freq,duration=.06){if(!sound)return;try{audio||(audio=new (AudioContext||webkitAudioContext));let o=audio.createOscillator(),g=audio.createGain();o.type='square';o.frequency.value=freq;g.gain.setValueAtTime(.035,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+duration)}catch(e){}}
+function spawn(){
+  let r=Math.max(24,Math.min(52,W/18));
+  let margin=90;
+  targets.push({x:rnd(margin,W-margin),y:rnd(margin+30,H-margin),r,life:rnd(.8,1.45),maxLife:1.45,phase:rnd(0,6),color:colors[Math.floor(Math.random()*colors.length)],ring:0});
+}
+function start(){targets=[];particles=[];pops=[];score=0;combo=1;timeLeft=30;running=true;document.getElementById('center').style.display='none';for(let i=0;i<5;i++)spawn();beep(220,.12)}
+function end(){running=false;let isBest=score>best;if(isBest){best=score;localStorage.rapidFireBest=score}const c=document.getElementById('center');c.style.display='grid';c.innerHTML=`<div class="panel"><h1>TIME!</h1><div id="subtitle" style="font-size:16px">${score.toLocaleString()} POINTS${isBest?' • NEW BEST':''}<br>BEST ${best.toLocaleString()}</div><button id="action">Run Again</button></div>`;document.getElementById('action').onclick=start}
+document.getElementById('action').onclick=start;
+document.getElementById('mute').onclick=()=>{sound=!sound;document.getElementById('mute').textContent=sound?'♪':'×'};
+function pointer(e){let p=e.touches?e.touches[0]:e;if(!p)return;let x=p.clientX,y=p.clientY;document.getElementById('crosshair').style.left=x+'px';document.getElementById('crosshair').style.top=y+'px';if(!running)return;e.prevent;e;}
+function hit(x,y){
+  let hit=false;
+  for(let i=targets.length-1;i>=0;i--){let t=targets[i],d=Math.hypot(x-t.x,y-t.y);if(d<t.r*1.05){hit=true;targets.splice(i,1);combo=comboTimer>0?Math.min(9,combo+1):1;comboTimer=1.15;let points=100*combo+(t.r<36?50:0);score+=points;pops.push({x:t.x,y:t.y,text:'+'+(points),color:t.color,life:.8});for(let k=0;k<14;k++){let a=Math.random()*6.28,s=rnd(2,7);particles.push({x:t.x,y:t.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.25,.65),color:t.color,r:rnd(2,5)})}beep(280+combo*70,.05);spawn();break}}
+  if(!hit){combo=1;comboTimer=0;score=Math.max(0,score-25);pops.push({x,y,text:'MISS',color:'#ff4f91',life:.55});beep(90,.08)}
+  document.getElementById('score').textContent=String(score).padStart(6,'0');
+  document.getElementById('combo').textContent='x'+combo;
+}
+canvas.addEventListener('pointermove',e=>{document.getElementById('crosshair').style.left=e.clientX+'px';document.getElementById('crosshair').style.top=e.clientY+'px'});
+canvas.addEventListener('pointerdown',e=>{e.preventDefault();hit(e.clientX,e.clientY)});
+function draw(dt){
+  ctx.fillStyle='#090b18';ctx.fillRect(0,0,W,H);
+  let g=ctx.createRadialGradient(W*.5,H*.45,20,W*.5,H*.45,Math.max(W,H)*.7);g.addColorStop(0,'#171a3b');g.addColorStop(.65,'#0b0d20');g.addColorStop(1,'#070811');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#ffffff09';ctx.lineWidth=1;for(let x=0;x<W;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  for(let i=targets.length-1;i>=0;i--){let t=targets[i];t.life-=dt;t.ring+=dt*2;if(t.life<=0){targets.splice(i,1);combo=1;comboTimer=0;spawn();continue}let pulse=1+Math.sin(performance.now*.008+t.phase)*.06,rr=t.r*pulse;ctx.save();ctx.translate(t.x,t.y);ctx.shadowColor=t.color;ctx.shadowBlur=18;ctx.fillStyle=t.color+'35';ctx.beginPath();ctx.arc(0,0,rr,0,7);ctx.fill();ctx.strokeStyle=t.color;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,rr*.72,0,7);ctx.stroke();ctx.fillStyle='#090b18';ctx.beginPath();ctx.arc(0,0,rr*.43,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,rr*.43,0,7);ctx.stroke();ctx.strokeStyle=t.color;ctx.globalAlpha=.25+(.75*(t.life/t.maxLife));ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,rr+7+(1-t.life/t.maxLife)*16,0,7);ctx.stroke();ctx.restore()}
+  for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.life-=dt;p.x+=p.vx;p.y+=p.vy;p.vx*=.98;p.vy*=.98;ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();if(p.life<=0)particles.splice(i,1)}ctx.globalAlpha=1;
+  ctx.textAlign='center';ctx.font='900 20px system-ui';for(let i=pops.length-1;i>=0;i--){let p=pops[i];p.life-=dt;p.y-=dt*35;ctx.globalAlpha=Math.min(1,p.life*3);ctx.fillStyle=p.color;ctx.fillText(p.text,p.x,p.y);ctx.strokeStyle='#090b18';ctx.strokeText(p.text,p.x,p.y);if(p.life<=0)pops.splice(i,1)}ctx.globalAlpha=1;
+}
+function loop(now){let dt=Math.min(.033,(now-last)/1000||0);last=now;if(running){timeLeft-=dt;comboTimer-=dt;if(comboTimer<=0)combo=1;while(targets.length<5+Math.floor((30-timeLeft)/12)&&targets.length<8)spawn();if(timeLeft<=0){timeLeft=0;end()}document.getElementById('timeBar').style.width=(timeLeft/30*100)+'%';document.getElementById('combo').textContent='x'+combo}draw(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script>
+</body>
+</html>
