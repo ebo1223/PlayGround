@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Firestorm Elite</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090c10;color:#edf4f7;font-family:"Arial Narrow",Impact,sans-serif;cursor:crosshair}
+canvas{display:block;width:100%;height:100%;image-rendering:auto}
+#hud{position:absolute;inset:0;pointer-events:none;text-transform:uppercase}
+#top{position:absolute;left:0;right:0;top:0;height:96px;background:linear-gradient(180deg,rgba(7,10,13,.96),rgba(7,10,13,.55) 72%,transparent)}
+.brand{position:absolute;left:34px;top:18px;font-size:24px;font-style:italic;letter-spacing:3px;color:#fff}.brand b{color:#ffb21c}.brand small{display:block;font-family:Arial,sans-serif;font-size:8px;color:#93a0a6;letter-spacing:5px;margin-top:3px}
+#score{position:absolute;left:50%;top:16px;transform:translateX(-50%);text-align:center}.label{font-family:Arial,sans-serif;font-size:9px;letter-spacing:3px;color:#7f8c91}.value{font-size:33px;font-weight:900;font-style:italic;letter-spacing:2px}.value b{color:#ffb21c}
+#combo{position:absolute;right:34px;top:20px;text-align:right}.comboNum{font-size:30px;color:#ffb21c;font-weight:900;font-style:italic}
+#bottom{position:absolute;left:0;right:0;bottom:0;height:116px;background:linear-gradient(0deg,rgba(7,10,13,.98),rgba(7,10,13,.62) 78%,transparent)}
+.stat{position:absolute;bottom:28px;width:250px}.stat.left{left:34px}.stat.right{right:34px;text-align:right}.statTitle{font-family:Arial,sans-serif;font-size:9px;letter-spacing:3px;color:#99a5a8}.bar{height:9px;margin-top:8px;background:#20282b;transform:skewX(-12deg);overflow:hidden}.fill{height:100%;transition:width .12s}.hp .fill{width:100%;background:linear-gradient(90deg,#fff,#ffb21c)}.shield .fill{width:100%;background:linear-gradient(90deg,#42cbef,#1667b7)}
+#weapon{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);text-align:center}.ammo{font-size:39px;font-style:italic;font-weight:900}.ammo small{font-size:13px;color:#8d9a9e;margin-left:5px}.gunName{font-family:Arial,sans-serif;font-size:8px;letter-spacing:4px;color:#aab5b7}
+#centerMsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;letter-spacing:5px;text-shadow:0 4px 30px #000}
+#centerMsg h1{margin:0;font-size:78px;font-style:italic;line-height:.85}.accent{color:#ffb21c}.sub{font-family:Arial,sans-serif;font-size:11px;color:#bbc5c7;margin-top:18px;letter-spacing:4px}
+#startScreen{position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,rgba(31,43,47,.2),rgba(5,8,10,.82)),linear-gradient(110deg,rgba(255,153,20,.08),transparent 40%);pointer-events:auto;cursor:default}
+#startScreen.hidden{display:none}.menu{position:absolute;left:8%;top:50%;transform:translateY(-50%);width:620px}.menu h1{font-size:78px;line-height:.84;margin:0 0 18px;font-style:italic;text-transform:uppercase;transform:skewX(-3deg)}.menu p{font-family:Arial,sans-serif;color:#abb5b7;max-width:460px;line-height:1.6;font-size:12px}.btn{margin-top:28px;width:250px;height:55px;border:0;color:#101314;background:#ffb21c;font:900 italic 18px Impact,sans-serif;letter-spacing:3px;transform:skewX(-8deg);cursor:pointer}.btn:hover{background:#ffd05b}.controls{margin-top:34px;font-family:Arial,sans-serif;font-size:9px;letter-spacing:2px;color:#7f8c91}.controls span{color:#dbe2e3;margin-right:20px}
+#crosshair{position:absolute;width:28px;height:28px;transform:translate(-50%,-50%);pointer-events:none}.ch-line{position:absolute;background:rgba(255,255,255,.85)}.ch-line.h1{width:7px;height:2px;left:0;top:13px}.ch-line.h2{width:7px;height:2px;right:0;top:13px}.ch-line.v1{width:2px;height:7px;left:13px;top:0}.ch-line.v2{width:2px;height:7px;left:13px;bottom:0}.ch-dot{position:absolute;width:3px;height:3px;background:#ffb21c;left:12.5px;top:12.5px;border-radius:50%}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div id="top"><div class="brand">FIRESTORM <b>ELITE</b><small>TACTICAL AIR COMMAND</small></div><div id="score"><div class="label">Mission Score</div><div class="value"><b id="scoreVal">000000</b></div></div><div id="combo"><div class="label">Kill Chain</div><div class="comboNum" id="comboVal">×1</div></div></div>
+<div id="bottom"><div class="stat left hp"><div class="statTitle">Hull Integrity</div><div class="bar"><div class="fill" id="hpFill"></div></div></div><div id="weapon"><div class="ammo"><span id="ammoVal">24</span><small>/ ∞</small></div><div class="gunName" id="gunName">VULCAN CANNON</div></div><div class="stat right shield"><div class="statTitle">Pulse Shield</div><div class="bar"><div class="fill" id="shieldFill"></div></div></div></div><div id="centerMsg"></div><div id="crosshair"><i class="ch-line h1"></i><i class="ch-line h2"></i><i class="ch-line v1"></i><i class="ch-line v2"></i><i class="ch-dot"></i></div></div>
+<div id="startScreen"><div class="menu"><h1>FIRESTORM<br><span class="accent">ELITE</span></h1><p>Break the blockade. Defend the strike corridor and eliminate enemy fighter wings before they overwhelm the carrier.</p><button class="btn" id="startBtn">DEPLOY NOW</button><div class="controls"><span>WASD / ARROWS MOVE</span><span>MOUSE / CLICK FIRE</span><span>SHIFT BOOST</span></div></div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const keys={},mouse={x:W/2,y:H/2,down:false};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){e.prevent; e.preventDefault?.()}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;document.getElementById('crosshair').style.left=e.clientX+'px';document.getElementById('crosshair').style.top=e.clientY+'px'});addEventListener('mousedown',()=>mouse.down=true);addEventListener('mouseup',()=>mouse.down=false);
+let state='menu',score=0,hp=100,shield=100,ammo=24,combo=1,lastShot=0,player,bullets=[],enemies=[],particles=[],sparks=[],clouds=[],time=0,wave=1,waveText=0;
+function reset(){score=0;hp=100;shield=100;ammo=24;combo=1;bullets=[];enemies=[];particles=[];sparks=[];player={x:W*.5,y:H*.72,vx:0,vy:0,r:28,boost:100};for(let i=0;i<28;i++)clouds.push({x:Math.random()*W,y:Math.random()*H,s:80+Math.random()*180,a:.015+Math.random()*.025})}reset();
+function spawnEnemy(){let x=40+Math.random()*(W-80),type=Math.random()<.18?'heavy':'fighter';enemies.push({x,y:-70,vx:(Math.random()-.5)*50,vy:55+Math.random()*45,type,hp:type==='heavy'?5:2,max:type==='heavy'?5:2,r:type==='heavy'?28:18,phase:Math.random()*6.28,shoot:1+Math.random()*2})}
+for(let i=0;i<7;i++){clouds.push({x:Math.random()*W,y:Math.random()*H,s:100+Math.random()*180,a:.02})}
+const $=id=>document.getElementById(id);
+$('startBtn').onclick=()=>{state='play';$('startScreen').classList.add('hidden');reset();waveText=2};
+function fire(){let now=performance.now();if(now-lastShot<90||ammo<=0)return;lastShot=now;ammo--;let ang=Math.atan2(mouse.y-player.y,mouse.x-player.x)-Math.PI/2;bullets.push({x:player.x,y:player.y-24,vx:Math.sin(ang)*760,vy:-Math.cos(ang)*760,life:1.2,enemy:false});if(ammo===0)setTimeout(()=>ammo=24,900)}
+function update(dt){time+=dt;if(state!=='play')return;waveText-=dt;if(time>.35){time-=.35;spawnEnemy();if(score>3500&&Math.random()<.18)spawnEnemy()}let dx=0,dy=0;if(keys.w||keys.arrowup)dy--;if(keys.s||keys.arrowdown)dy++;if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;let boosting=(keys.shift||keys['shift'])&&player.boost>0;let sp=boosting?360:230;if(boosting)player.boost=Math.max(0,player.boost-dt*28);else player.boost=Math.min(100,player.boost+dt*14);player.vx=player.vx*.8+dx*sp*.2;player.vy=player.vy*.8+dy*sp*.2;player.x=Math.max(35,Math.min(W-35,player.x+player.vx*dt));player.y=Math.max(H*.25,Math.min(H*.82,player.y+player.vy*dt));if(mouse.down)fire();if(player.boost<=0){}
+for(let b of bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt}
+for(let e of enemies){e.phase+=dt*2;e.shoot-=dt;e.y+=e.vy*dt;e.x+=Math.sin(e.phase)*25*dt+e.vx*dt;if(e.shoot<0&&e.y>30&&e.y<H*.65){e.shoot=1.2+Math.random()*1.3;let ang=Math.atan2(player.y-e.y,player.x-e.x);bullets.push({x:e.x,y:e.y,vx:Math.cos(ang)*210,vy:Math.sin(ang)*210,life:4,enemy:true})}}
+for(let b of bullets)if(!b.enemy)for(let e of enemies){if(b.life>0&&e.hp>0&&Math.hypot(b.x-e.x,b.y-e.y)<e.r+5){b.life=0;e.hp--;score+=e.type==='heavy'?250:100;combo=Math.min(9,combo+.08);burst(b.x,b.y,e.type==='heavy'?22:11,'#ffad29');if(e.hp<=0){score+=e.type==='heavy'?750:250;e.dead=true;combo=Math.min(9,Math.floor(combo)+1);for(let i=0;i<18;i)particles.push({x:e.x,y:e.y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.5+Math.random(),s:2+Math.random()*5,c:i%3?'#ff6b1c':'#fff'})}}}
+for(let b of bullets)if(b.enemy&&b.life>0&&Math.hypot(b.x-player.x,b.y-player.y)<24){b.life=0;damage(14)}
+for(let e of enemies)if(e.y>H+60||e.dead||e.hp<=0||e.y>H*.88){if(e.y>H*.88&&!e.dead){damage(20);combo=1}e.dead=true}
+bullets=bullets.filter(b=>b.life>0&&b.x>-40&&b.x<W+40&&b.y>-60&&b.y<H+60);enemies=enemies.filter(e=>!e.dead);particles=particles.filter(p=>p.life>0);sparks=sparks.filter(p=>p.life>0);for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;p.vx*=.98;p.vy*=.98}
+$('scoreVal').textContent=Math.floor(score).toString().padStart(6,'0');$('comboVal').textContent='×'+Math.max(1,Math.floor(combo));$('ammoVal').textContent=ammo;$('hpFill').style.width=hp+'%';$('shieldFill').style.width=shield+'%';if(hp<=0){state='over';hp=0;$('centerMsg').innerHTML='<h1>MISSION<br><span class="accent">FAILED</span></h1><div class="sub">CLICK DEPLOY TO RETRY</div>';canvas.onclick=()=>{$('centerMsg').innerHTML='';state='play';canvas.onclick=null;reset()}}}
+function damage(n){if(shield>0){shield-=n;if(shield<0){hp+=shield;shield=0}}else hp-=n;burst(player.x,player.y,12,'#62d7ff');combo=1}
+function burst(x,y,n,c){for(let i=0;i<n;i++){let a=Math.random()*6.28,s=40+Math.random()*220;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.3+Math.random()*.8,s:2+Math.random()*4,c})}}
+function draw(){ctx.clearRect(0,0,W,H);let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#172125');g.addColorStop(.55,'#0d1518');g.addColorStop(1,'#080b0c');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+// horizon grid
+ctx.save();ctx.strokeStyle='rgba(126,164,169,.09)';ctx.lineWidth=1;let horizon=H*.28;for(let i=-15;i<16;i++){ctx.beginPath();ctx.moveTo(W/2+i*18,horizon);ctx.lineTo(W/2+i*75,H);ctx.stroke()}for(let i=0;i<12;i++){let t=i/11,y=horizon+(H-horizon)*t*t;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.restore();
+// clouds / smoke
+ctx.fillStyle='rgba(158,174,174,.025)';for(let c of clouds){ctx.beginPath();ctx.ellipse(c.x,c.y,c.s,c.s*.25,0,0,6.28);ctx.fill()}ctx.fillStyle='rgba(255,255,255,.025)';for(let i=0;i<5;i++){ctx.beginPath();ctx.arc((i*W/4+time*8)%W,H*.18+(i%3)*70,1+Math.random(),0,6.28);ctx.fill()}
+// enemies
+for(let e of enemies){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(Math.sin(e.phase)*.12);ctx.fillStyle=e.type==='heavy'?'#8d2d20':'#a94a28';ctx.strokeStyle='#ff9a42';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-e.r);ctx.lineTo(e.r*.75,e.r*.65);ctx.lineTo(e.r*.25,e.r*.35);ctx.lineTo(0,e.r);ctx.lineTo(-e.r*.25,e.r*.35);ctx.lineTo(-e.r*.75,e.r*.65);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#d4c59c';ctx.beginPath();ctx.moveTo(0,-e.r*.65);ctx.lineTo(e.r*.18,e.r*.25);ctx.lineTo(-e.r*.18,e.r*.25);ctx.closePath();ctx.fill();ctx.restore();if(e.hp<e.max){ctx.fillStyle='#33120e';ctx.fillRect(e.x-e.r,e.y-e.r-12,e.r*2,3);ctx.fillStyle='#ff6727';ctx.fillRect(e.x-e.r,e.y-e.r-12,e.r*2*(e.hp/e.max),3)}}
+// player jet
+if(state==='play'||state==='menu'){ctx.save();ctx.translate(player.x,player.y);let tilt=(mouse.x-player.x)/W*.35;ctx.rotate(tilt);ctx.fillStyle='rgba(255,174,38,.75)';ctx.beginPath();ctx.moveTo(-7,25);ctx.lineTo(-2,43+Math.random()*12);ctx.lineTo(7,25);ctx.fill();ctx.fillStyle='#cbd5d4';ctx.strokeStyle='#eef5f1';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-37);ctx.lineTo(24,-8);ctx.lineTo(38,20);ctx.lineTo(12,15);ctx.lineTo(0,31);ctx.lineTo(-12,15);ctx.lineTo(-38,20);ctx.lineTo(-24,-8);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#263b40';ctx.beginPath();ctx.moveTo(0,-28);ctx.lineTo(9,-4);ctx.lineTo(0,12);ctx.lineTo(-9,-4);ctx.closePath();ctx.fill();ctx.restore()}
+// projectiles
+for(let b of bullets){ctx.save();ctx.strokeStyle=b.enemy?'#ff6b28':'#ffe49a';ctx.lineWidth=b.enemy?3:2;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-b.vx*.025,b.y-b.vy*.025);ctx.stroke();ctx.restore()}
+for(let p of particles){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.c;ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}ctx.globalAlpha=1;
+// menu overlay aircraft silhouettes
+if(state==='menu'){ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.moveTo(W*.72,H*.25);ctx.lineTo(W*.82,H*.7);ctx.lineTo(W*.68,H*.62);ctx.closePath();ctx.fill()}
+if(waveText>0&&state==='play'){ctx.save();ctx.textAlign='center';ctx.font='italic 900 42px Impact';ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillText('WAVE '+wave,W/2,H*.42);ctx.restore()}
+requestAnimationFrame(loop)}
+function loop(){let now=performance.now(),dt=Math.min(.033,(now-(loop.last||now))/1000);loop.last=now;update(dt);draw()}loop();
+</script>
+</body></html>
