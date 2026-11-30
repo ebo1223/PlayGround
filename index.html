@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAR MACHINE</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a09;color:#d9e1da;font-family:"Arial Narrow","Rajdhani",Impact,sans-serif}canvas{display:block;width:100%;height:100%}.scan{position:fixed;inset:0;pointer-events:none;z-index:20;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0,rgba(255,255,255,.018) 1px,transparent 1px,transparent 4px)}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}.top{position:absolute;left:50%;top:18px;transform:translateX(-50%);width:min(680px,52vw);height:82px;text-align:center}.title{font-size:44px;font-weight:900;letter-spacing:10px;color:#e8ede8;text-shadow:0 2px 12px #000}.title em{color:#9ca79f;font-style:normal}.sub{margin-top:-5px;font-family:monospace;font-size:11px;letter-spacing:5px;color:#809087}.left{position:absolute;left:34px;top:32px;width:270px}.right{position:absolute;right:34px;top:32px;width:270px;text-align:right}.label{font-family:monospace;font-size:11px;letter-spacing:3px;color:#92a097}.bar{height:12px;border:1px solid #59655e;background:#172019;margin:7px 0 18px;padding:2px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#a8b8ac,#e4ebe5);box-shadow:0 0 10px #b9c5bc}.shield i{background:linear-gradient(90deg,#789394,#b1cecd)}.statrow{display:flex;justify-content:flex-end;gap:24px;margin-top:8px}.stat{font-family:monospace;font-size:11px;color:#829087}.stat b{display:block;font-family:"Arial Narrow",sans-serif;font-size:25px;color:#e6ece7}.bottom{position:absolute;left:34px;right:34px;bottom:25px;height:70px}.weapon{position:absolute;left:0;bottom:0;width:210px}.weaponName{font-size:16px;letter-spacing:3px}.ammo{font-family:monospace;color:#9aaa9f;font-size:11px}.minimap{position:absolute;right:0;bottom:0;width:150px;height:150px;border:1px solid #536057;border-radius:50%;background:radial-gradient(circle,#1a211d 0,#0c100e 70%);opacity:.85}.minimap:before,.minimap:after{content:"";position:absolute;background:#3b4740}.minimap:before{width:1px;height:100%;left:50%}.minimap:after{height:1px;width:100%;top:50%}.objective{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);text-align:center;font-family:monospace;font-size:11px;letter-spacing:2px;color:#9eaaa2}.objective b{display:block;margin-top:6px;font-size:19px;color:#dce4dd}.controls{position:absolute;left:50%;top:112px;transform:translateX(-50%);font-family:monospace;font-size:9px;color:#738078;letter-spacing:1px}.damage{position:absolute;inset:0;opacity:0;background:radial-gradient(circle,transparent 55%,rgba(210,40,25,.7));transition:opacity .08s}.boss{position:absolute;left:50%;top:102px;transform:translateX(-50%);width:360px;text-align:center;display:none}.bossName{font-size:10px;letter-spacing:4px;margin-bottom:5px}.bossBar{height:7px;border:1px solid #7a3d35;background:#180b09}.bossBar i{display:block;width:100%;height:100%;background:#bb604c}.centerMsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;display:none}.centerMsg h1{margin:0;font-size:66px;letter-spacing:12px}.centerMsg p{font-family:monospace;color:#adb8b1}.centerMsg button{pointer-events:auto;margin-top:16px;border:1px solid #9ba79f;background:#202822;color:#edf2ee;padding:13px 28px;font-weight:bold;letter-spacing:3px;cursor:pointer}.hitflash{position:absolute;inset:0;border:2px solid rgba(220,230,223,.12);pointer-events:none}@media(max-width:700px){.left{left:15px;width:160px}.right{right:15px;width:160px}.title{font-size:29px}.top{width:60vw}.minimap{width:100px;height:100px}.bottom{left:15px}.statrow{gap:8px}.controls{display:none}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas><div class="scan"></div>
+<div id="hud"><div class="damage" id="damage"></div><div class="hitflash"></div>
+<div class="left"><div class="label">ARMOR</div><div class="bar"><i id="hp" style="width:100%"></i></div><div class="label">SHIELD</div><div class="bar shield"><i id="shield" style="width:100%"></i></div></div>
+<div class="top"><div class="title">WAR <em>MACHINE</em></div><div class="sub">PROJECT // IRONCLAD</div></div>
+<div class="right"><div class="statrow"><div class="stat">HOSTILES<b id="kills">0</b></div><div class="stat">WAVE<b id="wave">1</b></div><div class="stat">SCORE<b id="score">000000</b></div></div></div>
+<div class="boss"><div class="bossName" id="bossName">SIEGE UNIT // MK-II</div><div class="bossBar"><i id="bossHp"></i></div></div>
+<div class="controls">WASD / ARROWS MOVE&nbsp;&nbsp;•&nbsp;&nbsp;MOUSE AIM&nbsp;&nbsp;•&nbsp;&nbsp;CLICK / E FIRE&nbsp;&nbsp;•&nbsp;&nbsp;SHIFT BOOST</div>
+<div class="bottom"><div class="weapon"><div class="weaponName" id="weaponName">TWIN REPEATER</div><div class="ammo">AMMUNITION <span id="ammo">∞</span></div></div><div class="objective"><span id="objective">OPERATION ACTIVE</span><b id="objectiveText">ELIMINATE HOSTILES</b></div><div class="minimap" id="map"></div></div>
+<div class="centerMsg" id="centerMsg"><h1 id="msgTitle">MISSION COMPLETE</h1><p id="msgText">IRONCLAD SYSTEMS NOMINAL</p><button id="restart">DEPLOY AGAIN</button></div>
+</div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,dpr;function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const keys={},mouse={x:W/2,y:H/2,down:false};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ')e.prevent;Default?.()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+addEventListener('mousedown',()=>mouse.down=true);addEventListener('mouseup',()=>mouse.down=false);
+
+const player={x:W/2,y:H/2,r:24,hp:100,shield:100,angle:0,cooldown:0,boost:100,inv:0};
+let bullets=[],enemyBullets=[],particles=[],enemies=[],pickups=[],kills=0,score=0,wave=1,gameOver=false,waveDelay=60,boss=null;
+const rand=(a,b)=>a+Math.random*(b-a); 
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function spawnWave(){
+  const count=5+wave*2;
+  enemies=[];
+  for(let i=0;i<count;i++){
+    let side=Math.floor(Math.random()*4),x,y;
+    if(side===0){x=Math.random()*W;y=-40}else if(side===1){x=W+40;y=Math.random()*H}else if(side===2){x=Math.random()*W;y=H+40}else{x=-40;y=Math.random()*H}
+    enemies.push({x,y,r:15+Math.random()*6,hp:25+wave*8,maxHp:25+wave*8,speed:.55+wave*.08+Math.random()*0.45,angle:0,cool:Math.random()*70,type:Math.random()<.25?'ranger':'grunt',hit:0});
+  }
+}
+spawnWave();
+function shoot(){if(player.cooldown>0)return;player.cooldown=7;const a=player.angle;const ca=Math.cos(a),sa=Math.sin(a);bullets.push({x:player.x+ca*38,y:player.y+sa*38,vx:ca*12,vy:sa*12,r:3,life:80,damage:20});for(let i=0;i<2;i++)particles.push({x:player.x+ca*38,y:player.y+sa*38,vx:ca*(3+Math.random()*2)+(Math.random()-.5),vy:sa*(3+Math.random()*2)+(Math.random()-.5),life:8,c:'#dce5df'})}
+function hurtPlayer(v){if(player.inv>0)return;player.inv=25;let d=v;if(player.shield>0){const take=Math.min(player.shield,d);player.shield-=take;d-=take}if(d>0)player.hp-=d;document.getElementById('damage').style.opacity='.65';setTimeout(()=>document.getElementById('damage').style.opacity='0',80);if(player.hp<=0){player.hp=0;gameOver=true;document.getElementById('centerMsg').style.display='block';document.getElementById('msgTitle').textContent='UNIT DESTROYED';document.getElementById('msgText').textContent='IRONCLAD SIGNATURE LOST';}}
+
+function update(){
+ if(gameOver)return;
+ let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);let len=Math.hypot(dx,dy)||1;let speed=keys.shift&&player.boost>0?6:3.2;if(keys.shift&&player.boost>0&&len){player.boost-=.8}else player.boost=Math.min(100,player.boost+.25);player.x=Math.max(30,Math.min(W-30,player.x+dx/len*speed));player.y=Math.max(30,Math.min(H-30,player.y+dy/len*speed));player.angle=Math.atan2(mouse.y-player.y,mouse.x-player.x);if(player.cooldown>0)player.cooldown--;if(player.inv>0)player.inv--;if(mouse.down||keys.e||keys[' '])shoot();player.shield=Math.min(100,player.shield+.018);
+ enemies.forEach(en=>{let a=Math.atan2(player.y-en.y,player.x-en.x);en.angle=a;if(en.type==='ranger'&&dist(en,player)<260){en.x-=Math.cos(a)*en.speed*.35;en.y-=Math.sin(a)*en.speed*.35}else{en.x+=Math.cos(a)*en.speed;en.y+=Math.sin(a)*en.speed}en.cool--;if(en.cool<=0&&dist(en,player)<650){en.cool=en.type==='ranger'?100:170;let ba=Math.atan2(player.y-en.y,player.x-en.x);enemyBullets.push({x:en.x,y:en.y,vx:Math.cos(ba)*4.2,vy:Math.sin(ba)*4.2,r:4,life:180});}if(dist(en,player)<en.r+player.r){hurtPlayer(.45)}});
+ bullets.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.life--;enemies.forEach(en=>{if(!b.dead&&dist(b,en)<b.r+en.r){b.dead=true;en.hp-=b.damage;en.hit=5;for(let i=0;i<5;i++)particles.push({x:b.x,y:b.y,vx:(Math.random()-.5)*5,vy:(Math.random()-.5)*5,life:20,c:'#cdd7d0'})}});});
+ enemyBullets.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.life--;if(dist(b,player)<b.r+player.r){b.dead=true;hurtPlayer(7)}});
+ bullets=bullets.filter(b=>b.life>0&&!b.dead);enemyBullets=enemyBullets.filter(b=>b.life>0&&!b.dead);
+ enemies.forEach(en=>{if(en.hit>0)en.hit--;if(en.hp<=0&&!en.dead){en.dead=true;kills++;score+=en.type==='ranger'?175:100;for(let i=0;i<12;i++)particles.push({x:en.x,y:en.y,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,life:35,c:Math.random()<.5?'#aab5ae':'#5f6d64'})}});enemies=enemies.filter(e=>!e.dead);
+ particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.96;p.vy*=.96;p.life--});particles=particles.filter(p=>p.life>0);
+ if(enemies.length===0){waveDelay--;if(waveDelay<=0){wave++;waveDelay=60;spawnWave()}}
+ updateHUD();
+}
+function updateHUD(){document.getElementById('hp').style.width=player.hp+'%';document.getElementById('shield').style.width=player.shield+'%';document.getElementById('kills').textContent=kills;document.getElementById('wave').textContent=wave;document.getElementById('score').textContent=String(score).padStart(6,'0');}
+
+function drawMech(x,y,a){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle='#252c28';ctx.strokeStyle='#819087';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(28,0);ctx.lineTo(10,-18);ctx.lineTo(-17,-15);ctx.lineTo(-22,0);ctx.lineTo(-17,15);ctx.lineTo(10,18);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#5f6b64';ctx.fillRect(-8,-10,22,20);ctx.fillStyle='#9eaaa3';ctx.fillRect(8,-7,28,14);ctx.fillRect(20,-5,28,10);ctx.fillStyle='#111512';ctx.fillRect(-19,-25,16,9);ctx.fillRect(-19,16,16,9);ctx.fillStyle='#c7d1ca';ctx.fillRect(29,-3,18,6);ctx.restore();}
+function drawEnemy(en){ctx.save();ctx.translate(en.x,en.y);ctx.rotate(en.angle);ctx.fillStyle=en.hit?'#dce5df':'#1b211e';ctx.strokeStyle=en.type==='ranger'?'#9b6a54':'#78877e';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,en.r,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#69766e';ctx.fillRect(-4,-en.r-8,8,en.r*2+16);ctx.fillStyle='#b1644d';ctx.beginPath();ctx.arc(0,0,5,0,Math.PI*2);ctx.fill();ctx.restore();}
+function draw(){ctx.fillStyle='#0b100d';ctx.fillRect(0,0,W,H);ctx.strokeStyle='rgba(112,130,119,.09)';ctx.lineWidth=1;for(let x=(player.x%80)-80;x<W;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=(player.y%80)-80;y<H;y+=80){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.strokeStyle='rgba(137,151,143,.12)';ctx.beginPath();ctx.moveTo(W/2-40,H/2);ctx.lineTo(W/2+40,H/2);ctx.moveTo(W/2,H/2-40);ctx.lineTo(W/2,H/2+40);ctx.stroke();
+ enemies.forEach(drawEnemy);enemyBullets.forEach(b=>{ctx.fillStyle='#b85d48';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill()});bullets.forEach(b=>{ctx.strokeStyle='#dce5df';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x-b.vx*2,b.y-b.vy*2);ctx.lineTo(b.x,b.y);ctx.stroke()});particles.forEach(p=>{ctx.globalAlpha=Math.min(1,p.life/12);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,2,2)});ctx.globalAlpha=1;drawMech(player.x,player.y,player.angle);
+}
+function loop(){update();draw();requestAnimationFrame(loop)}loop();
+addEventListener('click',()=>{});document.getElementById('restart').onclick=()=>location.reload();
+</script>
+</body>
+</html>
