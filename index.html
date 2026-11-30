@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Rogue Hunter</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="topbar">
+    <div class="brand"><i></i><span>ROGUE <b>HUNTER</b></span></div>
+    <div class="stats"><div><small>WAVE</small><strong id="wave">01</strong></div><div><small>KILLS</small><strong id="kills">0</strong></div></div>
+  </div>
+  <div class="status">
+    <div class="health"><div class="bar"><i id="hpbar"></i></div><strong id="hptext">100</strong></div>
+    <div class="xp"><span>LV <b id="level">1</b></span><div class="bar"><i id="xpbar"></i></div></div>
+  </div>
+  <div id="bossbox"><span>RIFT GUARDIAN</span><div><i id="bossbar"></i></div></div>
+  <div id="dash">SHIFT <span>DASH</span></div>
+</div>
+<div id="overlay" class="show">
+  <div class="panel">
+    <div class="sigil"><i></i><i></i><i></i></div>
+    <p class="eyebrow">RIFT SECTOR 7</p>
+    <h1>ROGUE <em>HUNTER</em></h1>
+    <p class="tag">The breach is open. Survive the swarm.</p>
+    <button id="start">ENTER THE RIFT <kbd>↵</kbd></button>
+    <div class="controls"><div><b>WASD</b><span>MOVE</span></div><div><b>SHIFT</b><span>DASH</span></div><div><b>SPACE</b><span>BURST</span></div></div>
+  </div>
+</div>
+<div id="levelup" class="modal"><div class="panel"><p class="eyebrow">POWER SURGE</p><h2>CHOOSE AUGMENT</h2><div id="cards"></div></div></div>
+<div id="gameover" class="modal"><div class="panel"><p class="eyebrow">SIGNAL LOST</p><h2>HUNTER DOWN</h2><p id="result"></p><button id="again">RETURN TO RIFT <kbd>↵</kbd></button></div></div>
+<div id="pause" class="modal"><div class="panel small"><p class="eyebrow">SYSTEM</p><h2>PAUSED</h2><p>Press ESC to resume</p></div></div>
+<script src="game.js"></script>
+</body>
+</html>
