@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Steel Warriors</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hud">
+    <div class="brand"><span class="brand-mark">SW</span><span>STEEL <b>WARRIORS</b></span></div>
+    <div class="status">
+      <div class="status-card"><small>WAVE</small><strong id="wave">01</strong></div>
+      <div class="status-card wide"><small>ARMOR</small><div class="bar"><i id="hpBar"></i></div></div>
+      <div class="status-card"><small>SCORE</small><strong id="score">0</strong></div>
+    </div>
+  </div>
+
+  <div id="crosshair"></div>
+
+  <div id="bossBar" class="boss-bar"><span>TITAN MK-IV</span><div><i id="bossHp"></i></div></div>
+
+  <div id="start" class="overlay">
+    <div class="panel start-panel">
+      <div class="eyebrow">DEEP SPACE DEFENSE PROGRAM</div>
+      <h1>STEEL<br><em>WARRIORS</em></h1>
+      <p>Hold the extraction zone. Destroy every hostile unit.</p>
+      <button id="startBtn" class="primary">DEPLOY <span>→</span></button>
+      <div class="controls">
+        <div><kbd>WASD</kbd><span>MOVE</span></div>
+        <div><kbd>Mouse</kbd><span>AIM / FIRE</span></div>
+        <div><kbd>Q / E</kbd><span>SPECIAL</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="upgrade" class="overlay hidden">
+    <div class="panel upgrade-panel">
+      <div class="eyebrow">WAVE COMPLETE</div>
+      <h2>SELECT <em>UPGRADE</em></h2>
+      <div id="cards" class="cards"></div>
+    </div>
+  </div>
+
+  <div id="gameOver" class="overlay hidden">
+    <div class="panel start-panel">
+      <div class="eyebrow">UNIT DESTROYED</div>
+      <h2>MISSION<br><em>FAILED</em></h2>
+      <p id="finalScore">SCORE 0</p>
+      <button id="restartBtn" class="primary">REDEPLOY <span>↻</span></button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
