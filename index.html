@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ghost Protocol</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="grain"></div>
+<div id="hud">
+  <div class="brand"><span>GHOST</span><small>PROTOCOL // 04</small></div>
+  <div class="objective"><small>PRIMARY OBJECTIVE</small><strong id="objective">BREACH THE DATA CORE</strong></div>
+  <div class="stats">
+    <div class="stat"><small>NOISE</small><div class="meter"><i id="noise"></i></div></div>
+    <div class="stat"><small>EMP</small><strong id="emp">2</strong></div>
+  </div>
+</div>
+<div id="controls"><button id="pauseBtn">Ⅱ</button><button id="muteBtn">◖))</button></div>
+<div id="mission" class="panel visible">
+  <div class="eyebrow">BLACKSITE // KESTREL</div>
+  <h1>GHOST<br><em>PROTOCOL</em></h1>
+  <p>Infiltrate the Kestrel complex. Retrieve the encrypted asset and reach extraction.</p>
+  <button id="startBtn">INITIATE OPERATION <span>↗</span></button>
+  <div class="keys"><b>WASD</b> MOVE <b>SHIFT</b> DASH <b>E</b> INTERACT <b>Q</b> EMP</div>
+</div>
+<div id="complete" class="panel"><div class="eyebrow">MISSION STATUS</div><h1 id="endTitle">PROTOCOL<br><em>COMPLETE</em></h1><p id="endText">The asset is secure.</p><button id="restartBtn">RUN AGAIN <span>↗</span></button></div>
+<div id="prompt"></div>
+<div id="mobile"><div id="stick"><i></i></div><button id="dashBtn">DASH</button><button id="empBtn">EMP</button></div>
+<script src="game.js"></script>
+</body>
+</html>
