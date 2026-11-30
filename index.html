@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Strike Team</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game" aria-label="Strike Team game"></canvas>
+
+  <div id="hud">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">ST</span><div><b>STRIKE TEAM</b><small>TACTICAL RESPONSE UNIT</small></div></div>
+      <div class="mission"><span>OPERATION</span><b id="missionName">BLACK VAULT</b></div>
+      <div class="status"><span class="pulse"></span><b>MISSION ACTIVE</b></div>
+    </header>
+
+    <aside class="objective-panel">
+      <div class="panel-label">PRIMARY OBJECTIVE</div>
+      <div class="objective"><span class="objective-icon">◆</span><div><b id="objectiveTitle">SECURE THE VAULT</b><small id="objectiveText">Eliminate hostiles</small></div></div>
+      <div class="progress"><div id="progressFill"></div></div>
+    </aside>
+
+    <aside class="ammo-panel">
+      <div class="weapon-name"><span>01</span><b id="weaponName">VX-9 CARBINE</b></div>
+      <div class="ammo"><b id="ammo">30</b><span>/ <em id="reserve">180</em></span></div>
+      <div class="ammo-bars" id="ammoBars"></div>
+    </aside>
+
+    <div class="health-panel">
+      <div class="health-label"><b>HEALTH</b><span id="healthText">100</span></div>
+      <div class="health-track"><div id="healthFill"></div></div>
+    </div>
+
+    <div class="abilities">
+      <button id="dashBtn" class="ability"><kbd>SHIFT</kbd><span class="ability-icon dash-icon"></span><b>DASH</b></button>
+      <button id="mineBtn" class="ability"><kbd>Q</kbd><span class="ability-icon mine-icon"></span><b>PROX MINE</b><small id="mineCount">3</small></button>
+      <button id="grenadeBtn" class="ability"><kbd>E</kbd><span class="ability-icon grenade-icon"></span><b>GRENADE</b><small id="grenadeCount">2</small></button>
+    </div>
+
+    <div id="interaction"></div>
+  </div>
+
+  <div id="menu" class="overlay">
+    <div class="menu-card">
+      <div class="menu-kicker">CLASSIFIED // 07</div>
+      <h1>STRIKE<br><span>TEAM</span></h1>
+      <p>BLACK VAULT EXTRACTION</p>
+      <button id="startBtn">DEPLOY <span>→</span></button>
+      <div class="controls">
+        <div><kbd>WASD</kbd><span>Move</span></div>
+        <div><kbd>MOUSE</kbd><span>Aim / fire</span></div>
+        <div><kbd>R</kbd><span>Reload</span></div>
+        <div><kbd>SHIFT</kbd><span>Dash</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="gameOver" class="overlay hidden">
+    <div class="menu-card compact">
+      <div class="menu-kicker" id="endKicker">MISSION REPORT</div>
+      <h1 id="endTitle">TEAM<br><span>EXTRACTED</span></h1>
+      <p id="endStats">HOSTILES NEUTRALIZED: 0</p>
+      <button id="restartBtn">RUN AGAIN <span>↻</span></button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
