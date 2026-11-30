@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tactical Storm</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game" aria-label="Tactical Storm game canvas"></canvas>
+  <div id="hud">
+    <div class="topbar">
+      <div class="brand"><span class="brand-mark">TS</span><span>TACTICAL STORM</span></div>
+      <div class="objective" id="objective">HOLD THE ZONE</div>
+      <div class="phase"><span id="phaseLabel">LIVE</span><b id="timer">03:00</b></div>
+    </div>
+    <div class="left-hud">
+      <div class="squad-title">SQUAD <span id="aliveCount">03</span></div>
+      <div id="members"></div>
+    </div>
+    <div class="right-hud">
+      <div class="threat"><span>THREAT</span><div class="threat-track"><i id="threatBar"></i></div><b id="threatNum">32%</b></div>
+      <div class="kill-label">ELIMINATIONS <b id="kills">0</b></div>
+    </div>
+    <div class="controls"><span><kbd>WASD</kbd> MOVE</span><span><kbd>◄ ►</kbd> AIM</span><span><kbd>SPACE</kbd> FIRE</span><span><kbd>Q</kbd> DASH</span></div>
+  </div>
+  <div id="startScreen" class="overlay visible">
+    <div class="scanline"></div>
+    <div class="menu">
+      <div class="eyebrow">BLACKSITE // 07</div>
+      <h1>TACTICAL<br><em>STORM</em></h1>
+      <p>Hold the extraction zone. Survive the assault.</p>
+      <button id="startBtn">DEPLOY SQUAD <span>↗</span></button>
+      <div class="difficulty"><span>THREAT LEVEL</span><strong>HARD</strong></div>
+    </div>
+  </div>
+  <div id="endScreen" class="overlay">
+    <div class="menu">
+      <div class="eyebrow" id="endEyebrow">MISSION REPORT</div>
+      <h1 id="endTitle">ZONE<br><em>SECURED</em></h1>
+      <p id="endStats">All objectives complete.</p>
+      <button id="restartBtn">RUN AGAIN <span>↻</span></button>
+    </div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
