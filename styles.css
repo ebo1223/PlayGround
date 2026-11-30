@@ -1,0 +1,32 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;900&family=Share+Tech+Mono&display=swap');
+:root { --lime:#d4ff3f; --ink:#08100f; --cyan:#73e9c2; }
+* { box-sizing:border-box; }
+html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#07100f; font-family:'Barlow Condensed',sans-serif; color:#edf5e9; }
+canvas { position:absolute; inset:0; width:100%; height:100%; }
+#hud { position:absolute; inset:0; pointer-events:none; opacity:0; transition:.4s; }
+body.playing #hud { opacity:1; }
+.brand { position:absolute; top:24px; left:28px; font-size:24px; font-weight:900; letter-spacing:3px; border-left:3px solid var(--lime); padding-left:12px; }
+.brand span { color:var(--lime); } .brand b { color:#7b8a82; font-size:10px; vertical-align:middle; }
+#objective { position:absolute; left:28px; top:76px; font:11px 'Share Tech Mono'; color:#cdd7cf; background:rgba(5,12,11,.75); padding:8px 10px; border-left:2px solid var(--lime); }
+.status { position:absolute; right:28px; top:25px; display:flex; gap:18px; align-items:flex-end; }
+.status small { display:block; font:9px 'Share Tech Mono'; color:#9aa89f; margin-bottom:5px; }
+.status strong { font:20px 'Share Tech Mono'; color:var(--lime); }
+.bar { width:110px; height:7px; background:#26322d; border:1px solid #718078; }
+.bar i { display:block; height:100%; width:100%; background:var(--lime); transition:.2s; }
+#mission { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:radial-gradient(circle at 50% 45%,rgba(21,47,39,.18),rgba(3,8,8,.82) 58%,rgba(2,5,5,.97)); text-align:center; transition:.55s; }
+#mission.hidden { opacity:0; pointer-events:none; transform:scale(1.03); }
+.tag { font:10px 'Share Tech Mono'; letter-spacing:4px; color:#9ac0ac; border:1px solid #567063; padding:7px 11px; }
+h1 { margin:17px 0 0; font-size:clamp(68px,11vw,150px); line-height:.82; letter-spacing:-5px; font-weight:900; text-shadow:0 8px 30px #000; }
+#mission p { margin:14px 0 28px; color:var(--lime); font:14px 'Share Tech Mono'; letter-spacing:8px; }
+.brief { display:flex; gap:1px; margin-bottom:28px; }
+.brief div { width:140px; height:56px; background:rgba(10,23,20,.86); border-top:1px solid #33443d; display:flex; align-items:center; justify-content:center; gap:10px; }
+.brief b { color:var(--lime); font:12px 'Share Tech Mono'; } .brief span { font-size:12px; letter-spacing:2px; }
+button { cursor:pointer; border:0; }
+#start { width:220px; height:48px; background:var(--lime); color:#10140e; font:700 14px 'Share Tech Mono'; letter-spacing:2px; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); box-shadow:0 0 30px rgba(212,255,63,.12); }
+#message { position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); font:18px 'Share Tech Mono'; letter-spacing:3px; color:var(--lime); text-align:center; opacity:0; transition:.25s; text-shadow:0 2px 8px #000; }
+#message.show { opacity:1; }
+#controls { display:none; position:absolute; inset:0; pointer-events:none; }
+.pad { position:absolute; width:110px; height:110px; left:30px; bottom:30px; border:1px solid rgba(190,220,205,.25); border-radius:50%; background:rgba(8,20,17,.35); pointer-events:auto; }
+.pad i { position:absolute; width:42px; height:42px; left:34px; top:34px; border-radius:50%; background:rgba(212,255,63,.45); border:1px solid var(--lime); }
+.action { position:absolute; width:82px; height:82px; right:32px; bottom:38px; border-radius:50%; pointer-events:auto; background:rgba(212,255,63,.16); border:2px solid var(--lime); color:var(--lime); font:700 12px 'Share Tech Mono'; }
+@media (pointer:coarse),(max-width:700px) { #controls { display:block; } .brief div { width:105px; } h1{letter-spacing:-3px}.brand{top:16px;left:16px}.status{right:16px;top:18px}.bar{width:70px}.bar{display:none} }

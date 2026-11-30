@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dark Ops</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="brand"><span>DARK</span> OPS <b>• 07</b></div>
+    <div id="objective">OBJECTIVE: INFILTRATE THE COMPOUND</div>
+    <div class="status">
+      <div><small>VITALS</small><div class="bar"><i id="health"></i></div></div>
+      <div><small>AMMO</small><strong id="ammo">12 / 36</strong></div>
+    </div>
+  </div>
+
+  <div id="mission">
+    <span class="tag">CLASSIFIED // EYES ONLY</span>
+    <h1>DARK OPS</h1>
+    <p>OPERATION NIGHTGLASS</p>
+    <div class="brief">
+      <div><b>01</b><span>INFILTRATE</span></div>
+      <div><b>02</b><span>RECOVER DATA</span></div>
+      <div><b>03</b><span>EXTRACT</span></div>
+    </div>
+    <button id="start">BEGIN OPERATION</button>
+  </div>
+
+  <div id="message"></div>
+
+  <div id="controls">
+    <div id="movePad" class="pad"><i id="stick"></i></div>
+    <button id="shoot" class="action">FIRE</button>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
