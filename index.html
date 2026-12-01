@@ -73,13 +73,13 @@ let selected=0,turn=1,phase='move',gameOver=false;
 const $=s=>document.querySelector(s);
 function render(){
  $('#zones').innerHTML=''; $('#tokens').innerHTML='';
- zones.forEach((z,i)=>{let d=document.createElement('div');d.className='zone'+(phase==='move'&&i!==-1?'':'');d.style.left=(z.x-7.25)+'%';d.style.top=(z.y-7.25)+'%';d.dataset.i=i;d.innerHTML=`<span class="zone-name">${z.n}</span>`;d.onclick=()=>moveTo(i);$('#zones').appendChild(d)});
+ zones.forEach((z,i)=>{let d=document.createElement('div');d.className='zone'+(phase==='move'&&i!==-1?'':'');d.style.left=(z.x-7.25)+'%';d.style.top=(z.y-7.25)+'%';d.dataset.i=i;d.innerHTML=`<span class="zone-name">${z.n}</span>`;d.onclick=()=>moveHunter(i);$('#zones').appendChild(d)});
  hunters.forEach((h,i)=>{let d=document.createElement('div');d.className='hunter'+(i===selected?' selected':'')+(h.dead?' down':'');d.style.left=h.x+'%';d.style.top=h.y+'%';d.style.setProperty('--coat',h.color);d.style.setProperty('--skin',h.skin);d.title=h.name;d.onclick=()=>select(i);let hp='<div class="hp">'+Array.from({length:h.max},(_,j)=>`<span class="pip ${j>=h.hp?'empty':''}"></span>`).join('')+'</div>';d.innerHTML=hp;$('#tokens').appendChild(d)});
  $('#turn').textContent=turn;$('#phase').textContent=phase==='move'?'HUNTER\'S MOVE':phase==='attack'?'CHOOSE A TARGET':'TURN COMPLETE';$('#move').disabled=phase==='attack'||gameOver;$('#attack').disabled=phase==='move'||gameOver;$('#card').disabled=gameOver;
 }
 function select(i){if(hunters[i].dead||gameOver)return;selected=i;phase='attack';toast(hunters[i].name+' selected');render()}
 function nearestZone(h){let d=9,b=0;zones.forEach((z,i)=>{let e=Math.hypot(h.x-z.x,h.y-z.y);if(e<d){d=e;b=i}});return b}
-function moveTo(i){if(gameOver||phase!=='move')return;let z=zones[i],h=hunters[selected];h.x=z.x;h.y=z.y;phase='attack';toast(h.name+' moves to '+z.n);render();setTimeout(aiTurn,900)}
+function moveHunter(i){if(gameOver||phase!=='move')return;let z=zones[i],h=hunters[selected];h.x=z.x;h.y=z.y;phase='attack';toast(h.name+' moves to '+z.n);render();setTimeout(aiTurn,900)}
 function roll(n=6){let r=1+Math.floor(Math.random()*n);$('#dice').textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][r]||r;return r}
 function attack(){if(phase!=='attack'||gameOver)return;let attacker=hunters[0],targets=hunters.map((h,i)=>({h,i})).filter(o=>o.i!==0&&!o.h.dead&&Math.hypot(o.h.x-attacker.x,o.h.y-attacker.y)<23);if(!targets.length){toast('No hunter in range');return}let t=targets.sort((a,b)=>a.h.hp-b.h.hp)[0],r=roll(6);if(r>=4){t.h.hp-=1;toast(r>=5?'Critical strike!':'Hit!');if(t.h.hp<=0){t.h.dead=true;toast(t.h.name+' has fallen')} }else toast('Attack missed');endTurn()}
 $('#attack').onclick=attack;
