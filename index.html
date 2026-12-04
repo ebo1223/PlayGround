@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Last Stand</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 fill=%22%23111%22/><text x=%2212%22 y=%2244%22 font-size=%2234%22 fill=%22%23ffb229%22 font-family=%22Arial%22 font-weight=%22bold%22>LS</text></svg>"/>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui">
+  <header>
+    <div class="brand"><span class="brandmark">LS</span><div><small>OUTPOST</small><strong>LAST STAND</strong></div></div>
+    <div class="stats">
+      <div><span>WAVE</span><b id="wave">1 / 12</b></div>
+      <div><span>INTEGRITY</span><b id="integrity">100%</b></div>
+      <div><span>SCRAP</span><b id="scrap">250</b></div>
+      <button id="sound" title="Toggle sound">SOUND: ON</button>
+    </div>
+  </header>
+  <aside id="buildPanel">
+    <div class="panelTitle">DEFENSE GRID</div>
+    <button class="tower" data-type="rifle"><div class="icon rifleIcon"></div><div><b>Rifle</b><span><i>DMG 18</i> · <i>RNG 110</i></span></div><strong>75</strong></button>
+    <button class="tower" data-type="cannon"><div class="icon cannonIcon"></div><div><b>Cannon</b><span><i>DMG 42</i> · <i>SPLASH</i></span></div><strong>140</strong></button>
+    <button class="tower" data-type="tesla"><div class="icon teslaIcon"></div><div><b>Tesla</b><span><i>CHAIN</i> · <i>FAST</i></span></div><strong>190</strong></button>
+    <div class="hint">SELECT + CLICK GRID<br/>RIGHT CLICK TO CANCEL</div>
+  </aside>
+  <aside id="actionPanel">
+    <div id="towerInfo">
+      <div class="panelTitle">NO TARGET SELECTED</div>
+      <p>Select a deployed defense to upgrade or dismantle.</p>
+    </div>
+  </aside>
+  <button id="startWave">START WAVE <span>▶</span></button>
+  <div id="toast"></div>
+  <div id="overlay" class="hidden"><div class="modal"><small id="modalKicker">MISSION STATUS</small><h1 id="modalTitle">OUTPOST HELD</h1><p id="modalText"></p><button id="modalButton">PLAY AGAIN</button></div></div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
