@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10130f">
+  <link rel="icon" href="data:,">
+  <title>Danger Zone — Outrun the breach</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Danger Zone home"><span class="brand-mark">DZ<span>•</span></span><span class="brand-name">DANGER<span>ZONE</span></span></a>
+      <div class="top-status"><span class="live-dot"></span> SECTOR 07 <span class="slash">/</span> CONTAINMENT FAILURE</div>
+      <button class="sound-button" id="soundButton" aria-label="Toggle sound" title="Toggle sound"><span id="soundIcon">♪</span><span>SOUND</span></button>
+    </header>
+    <section class="game-layout" aria-label="Danger Zone survival game">
+      <div class="game-column">
+        <div class="game-frame" id="gameFrame">
+          <canvas id="game" aria-label="Game arena"></canvas>
+          <div class="scanlines"></div>
+          <div class="hud">
+            <div class="hud-left">
+              <div class="hud-label">OPERATIVE <b>07</b></div>
+              <div class="health-track"><span id="healthBar"></span></div>
+            </div>
+            <div class="hud-center"><span class="hud-label">THREAT LEVEL</span><b id="waveLabel">—</b></div>
+            <div class="hud-right"><span class="hud-label">ELAPSED</span><b id="timerLabel">00:00</b></div>
+          </div>
+          <div class="arena-message" id="arenaMessage"></div>
+          <div class="overlay" id="overlay">
+            <div class="overlay-content">
+              <div class="alert-kicker"><span class="alert-icon">!</span> EMERGENCY BROADCAST <span class="alert-line"></span></div>
+              <h1>DANGER<br><span>ZONE</span></h1>
+              <p class="intro">The perimeter is gone. You are the last thing between the outbreak and everything else.</p>
+              <button class="play-button" id="playButton"><span>ENTER THE ZONE</span><b>↗</b></button>
+              <div class="best-score">PERSONAL BEST <strong id="bestScore">00</strong> ELIMINATIONS</div>
+            </div>
+            <div class="overlay-foot"><span>WARNING: NO EXTRACTION AVAILABLE</span><span>PRESS ENTER TO DEPLOY</span></div>
+          </div>
+          <button class="pause-button" id="pauseButton" aria-label="Pause game">Ⅱ</button>
+          <div class="touch-controls" id="touchControls"><div class="joystick" id="joystick"><span></span></div><button id="fireTouch">FIRE</button></div>
+        </div>
+        <div class="game-footer"><span><i class="key">W</i><i class="key">A</i><i class="key">S</i><i class="key">D</i> MOVE <span class="footer-gap"></span><i class="key wide">MOUSE</i> AIM &amp; FIRE <span class="footer-gap"></span><i class="key">SHIFT</i> DASH</span><span class="footer-right">SURVIVE. ADAPT. REPEAT.</span></div>
+      </div>
+      <aside class="intel-panel">
+        <div class="intel-header"><span>FIELD INTEL</span><span class="intel-code">DZ-07 / LIVE</span></div>
+        <div class="mission-card"><div class="mission-icon">⌖</div><div><span class="micro-label">CURRENT OBJECTIVE</span><h2>STAY ALIVE</h2></div></div>
+        <div class="stat-block"><span class="micro-label">ELIMINATIONS</span><div class="stat-value" id="killsLabel">00</div><div class="stat-rule"><span id="killProgress"></span></div></div>
+        <div class="stat-grid"><div><span class="micro-label">BEST RUN</span><strong id="bestSide">00</strong></div><div><span class="micro-label">THREAT</span><strong id="threatSide">—</strong></div></div>
+        <div class="intel-divider"></div>
+        <div class="briefing"><span class="micro-label">BRIEFING</span><p>Unknown entities are converging on your position. Keep moving. Aim for the core. Whatever you do, don't let them surround you.</p></div>
+        <div class="tip-box"><span>FIELD TIP <b>↗</b></span><p id="tipText">A well-timed dash can slip through a closing swarm.</p></div>
+        <div class="panel-bottom"><span class="live-dot"></span> SIGNAL STABLE <span class="panel-version">v.1.07</span></div>
+      </aside>
+    </section>
+    <footer class="site-footer"><span>© BLACKSITE ARCADE <span class="slash">/</span> ALL OPERATIVES EXPENDABLE</span><span>UNAUTHORIZED ACCESS WILL BE CONTAINED</span></footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
