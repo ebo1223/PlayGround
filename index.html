@@ -43,7 +43,7 @@
     <div id="objective"><strong id="objectiveTitle">ENTER THE HOLLOW</strong><span id="objectiveText">Survive the ashbound hunters</span></div>
     <div id="overlay">
       <div class="card">
-        <div class="eyebrow">A forsaken survival</div>
+        <div class="eyebrow" id="eyebrow">A forsaken survival</div>
         <h1 id="title">Dark Territory</h1>
         <p id="message">Move with WASD or arrows. Aim and strike with the mouse. Gather ether, endure the night, and do not let the territory claim you.</p>
         <button id="start">Enter the Outland</button>
@@ -54,13 +54,13 @@
     const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
     let W,H,dpr,game='menu',last=0,t=0,wave=1,ether=0,shake=0;
     const mouse={x:0,y:0,down:false};
-    let player,enemies=[],orbs=[],slashes=[],particles=[],spawnClock=0;
+    let player={x:innerWidth/2,y:innerHeight/2,r:16,hp:100,maxHp:100,angle:0,inv:0,atk:0},enemies=[],orbs=[],slashes=[],particles=[],spawnClock=0;
     const keys={};
     function resize(){ dpr=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; canvas.width=W*dpr; canvas.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
     addEventListener('resize',resize); resize();
     const roman=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
     function reset(){ player={x:W/2,y:H/2,r:16,hp:100,maxHp:100,angle:0,inv:0,atk:0}; enemies=[];orbs=[];slashes=[];particles=[];ether=0;wave=1;spawnClock=0;t=0;updateUI(); }
-    function start(){ reset(); game='play'; document.getElementById('overlay').classList.add('hidden'); }
+    function start(){ reset(); game='play'; document.getElementById('title').textContent='Dark Territory'; document.getElementById('message').textContent='Move with WASD or arrows. Aim and strike with the mouse. Gather ether, endure the night, and do not let the territory claim you.'; document.getElementById('start').textContent='Enter the Outland'; document.getElementById('eyebrow').textContent='A forsaken survival'; document.getElementById('overlay').classList.add('hidden'); }
     document.getElementById('start').onclick=start;
     addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ' )e.preventDefault();if(game==='over'&&(e.key==='Enter'||e.key===' '))start();});
     addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
