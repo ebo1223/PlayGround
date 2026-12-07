@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Steel Division</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main id="game">
+    <canvas id="map" width="1600" height="900" aria-label="Battlefield map"></canvas>
+
+    <header class="hud-top">
+      <div class="brand"><span class="cross">✚</span><div><b>STEEL DIVISION</b><small>3rd Armored Infantry</small></div></div>
+      <div class="score">
+        <span class="allied">ALLIED</span>
+        <div class="meter"><i id="blueMeter"></i><b id="scoreText">500 : 500</b><i id="redMeter"></i></div>
+        <span class="axis">AXIS</span>
+      </div>
+      <div class="phase"><small>COMBAT PHASE</small><strong id="phaseTimer">∞</strong></div>
+    </header>
+
+    <aside class="left-panel">
+      <div class="panel-title"><span>3RD ARMORED</span><small>1944</small></div>
+      <button class="category active">⚔ <b>ASSAULT</b></button>
+      <button class="category">▣ <b>SUPPORT</b></button>
+      <button class="category">▲ <b>ARMOR</b></button>
+      <div class="divider"></div>
+      <div id="squadList"></div>
+    </aside>
+
+    <aside class="reinforce">
+      <div class="reinforce-title">REINFORCEMENTS <span id="points">0 AP</span></div>
+      <button data-type="infantry" class="card"><i class="unit-icon infantry">♟</i><div><b>Rifle Squad</b><small>12 men · 120 AP</small></div></button>
+      <button data-type="tank" class="card"><i class="unit-icon tank">▰</i><div><b>Sherman M4</b><small>Medium tank · 220 AP</small></div></button>
+      <button data-type="at" class="card"><i class="unit-icon at">⌖</i><div><b>M1 Anti-Tank</b><small>Heavy rifle · 160 AP</small></div></button>
+      <button data-type="artillery" class="card"><i class="unit-icon artillery">✣</i><div><b>105mm Battery</b><small>Indirect fire · 280 AP</small></div></button>
+    </aside>
+
+    <div id="minimap" class="minimap"><canvas id="mini" width="220" height="132"></canvas><b>NORMANDY</b></div>
+
+    <footer class="bottom-bar">
+      <div id="unitInfo" class="unit-info"><span class="portrait">♟</span><div><b>NO UNIT SELECTED</b><small>Select a unit on the battlefield</small></div></div>
+      <div class="orders">
+        <button id="moveBtn" class="order active" title="Move"><span>➤</span><small>MOVE</small></button>
+        <button id="attackBtn" class="order" title="Attack"><span>◎</span><small>FIRE</small></button>
+        <button id="holdBtn" class="order" title="Hold position"><span>◇</span><small>HOLD</small></button>
+      </div>
+      <button id="pauseBtn" class="pause">Ⅱ</button>
+    </footer>
+
+    <div id="toast" class="toast"></div>
+    <div id="endScreen" class="end-screen hidden"><div><small>BATTLE REPORT</small><h1 id="endTitle">VICTORY</h1><p id="endText"></p><button id="restartBtn">PLAY AGAIN</button></div></div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
