@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
+  <title>Critical Strike</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <header class="topbar">
+    <div class="brand"><b>CRITICAL</b><span>STRIKE</span></div>
+    <div class="mission">OPERATION <strong>REDLINE</strong></div>
+  </header>
+
+  <section id="hud" class="hud">
+    <div class="health"><div class="label"><span>VITALS</span><strong id="hpText">100</strong></div><div class="track"><i id="hpBar"></i></div></div>
+    <div class="status"><span id="waveName">WAVE 01</span><i></i><span id="kills">0 ELIMINATIONS</span></div>
+  </section>
+
+  <aside class="weapon">
+    <div class="ammo"><strong id="ammo">12</strong><span>/ <b id="reserve">72</b></span></div>
+    <div class="ammoLabel">VXR-9 <span>× AUTO</span></div>
+  </aside>
+
+  <div id="crosshair" class="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="damageFlash"></div>
+
+  <div id="menu" class="overlay">
+    <div class="scanline"></div>
+    <div class="menuCard">
+      <div class="eyebrow">TACTICAL RESPONSE UNIT</div>
+      <h1>CRITICAL<br/><em>STRIKE</em></h1>
+      <p>Eliminate the hostiles. Aim for exposed cores.<br/>Survive as long as you can.</p>
+      <button id="startBtn"><span>DEPLOY</span><small>ENTER</small></button>
+      <div class="controls">
+        <div><kbd>WASD</kbd><span>MOVE</span></div>
+        <div><kbd>MOUSE</kbd><span>AIM</span></div>
+        <div><kbd>LMB</kbd><span>FIRE</span></div>
+        <div><kbd>R</kbd><span>RELOAD</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause" class="pause hidden"><div><span>SIMULATION PAUSED</span><button id="resumeBtn">RESUME</button></div></div>
+  <div id="toast" class="toast">CRITICAL HIT</div>
+
+  <script src="game.js"></script>
+</body>
+</html>
