@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ultimate Soldier</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud" class="hud">
+    <div class="brand"><span class="brand-mark">US</span><div><b>ULTIMATE</b><small>SOLDIER</small></div></div>
+    <div class="stats">
+      <div class="stat hp"><span>ARMOR</span><div class="bar"><i id="hpBar"></i></div><b id="hpText">100</b></div>
+      <div class="stat"><span>SCORE</span><b id="scoreText">000000</b></div>
+      <div class="stat"><span>WAVE</span><b id="waveText">1</b></div>
+      <div class="stat"><span>KILLS</span><b id="killsText">0</b></div>
+    </div>
+  </div>
+  <div id="weapon" class="weapon"><span id="weaponName">M4 CARBINE</span><div class="ammo"><b id="ammoText">30</b><i>/</i><small id="reserveText">180</small></div></div>
+  <div id="bossBar" class="bossbar"><div><span>ENEMY COMMANDER</span><b id="bossHpText">100%</b></div><i><em id="bossBarFill"></em></i></div>
+  <div id="crosshair"></div>
+  <div id="start" class="overlay show">
+    <div class="panel">
+      <div class="eyebrow">TACTICAL ASSAULT</div>
+      <h1>ULTIMATE <em>SOLDIER</em></h1>
+      <p>Hold the line. Clear every hostile. Upgrade after each wave.</p>
+      <button id="startBtn">DEPLOY</button>
+      <div class="controls"><span><kbd>WASD</kbd> MOVE</span><span><kbd>MOUSE</kbd> AIM</span><span><kbd>LMB</kbd> FIRE</span><span><kbd>R</kbd> RELOAD</span></div>
+    </div>
+  </div>
+  <div id="upgrade" class="overlay">
+    <div class="panel upgrades">
+      <div class="eyebrow">WAVE CLEARED</div><h2>CHOOSE <em>UPGRADE</em></h2>
+      <div id="upgradeCards" class="cards"></div>
+    </div>
+  </div>
+  <div id="gameover" class="overlay">
+    <div class="panel"><div class="eyebrow">MISSION FAILED</div><h2>SOLDIER <em>DOWN</em></h2><p id="finalScore">Score: 0</p><button id="restartBtn">REDEPLOY</button></div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
