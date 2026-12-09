@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mystery Quest</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="game">
+  <header>
+    <div class="brand"><div class="seal">MQ</div><div><p>THE HAWTHORNE CASE</p><h1>MYSTERY QUEST</h1></div></div>
+    <div class="top-actions"><button id="hintBtn" class="icon-btn">?<span>Hint</span></button><button id="soundBtn" class="icon-btn" aria-label="Toggle sound">♪<span>Sound</span></button></div>
+  </header>
+
+  <main>
+    <section class="left-panel">
+      <div class="scene-wrap">
+        <canvas id="scene" width="960" height="600" aria-label="Mystery manor investigation scene"></canvas>
+        <div id="locationName" class="location-name"></div>
+        <div id="prompt" class="prompt"></div>
+        <div class="compass"><b>N</b><span>✦</span></div>
+      </div>
+      <nav id="roomNav" class="room-nav" aria-label="Rooms"></nav>
+    </section>
+
+    <aside>
+      <div class="tabs"><button class="tab active" data-tab="clues">CLUES <b id="clueCount">0/5</b></button><button class="tab" data-tab="case">CASE FILE</button></div>
+      <div id="cluesTab" class="tab-panel">
+        <div class="objective"><small>YOUR OBJECTIVE</small><p id="objective">Search the manor for evidence.</p></div>
+        <div id="clueList" class="clue-list"></div>
+      </div>
+      <div id="caseTab" class="tab-panel hidden">
+        <small class="case-label">WHO COMMITTED THE CRIME?</small>
+        <div id="suspects" class="suspects"></div>
+        <button id="accuseBtn" class="accuse" disabled>Make accusation</button>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div id="dialog" class="dialog hidden"><div class="speaker" id="speaker"></div><div class="dialog-body"><p id="dialogText"></p><button id="dialogNext">Continue</button></div></div>
+<div id="toast" class="toast"></div>
+<div id="endModal" class="modal hidden"><div class="modal-card"><div id="endMark" class="end-mark">✓</div><p id="endEyebrow">CASE CLOSED</p><h2 id="endTitle"></h2><div id="endText"></div><button id="restartBtn">Play again</button></div></div>
+
+<div class="mobile-controls"><button data-dir="left">◀</button><button data-dir="up">▲</button><button data-dir="down">▼</button><button data-dir="right">▶</button><button id="mobileAction" class="action">E</button></div>
+<script src="game.js"></script>
+</body>
+</html>
