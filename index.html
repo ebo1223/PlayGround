@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Jungle Explorer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rye&family=Nunito:wght@700;800;900&display=swap');
+:html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0a2418;font-family:Nunito,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%;image-rendering:auto}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff}
+.topbar{position:absolute;left:20px;right:20px;top:16px;display:flex;justify-content:space-between;align-items:flex-start}
+.brand{font-family:Rye,serif;font-size:25px;text-shadow:0 3px 0 #18331d,0 5px 12px #000;letter-spacing:1px}.brand span{display:block;font-family:Nunito;font-size:11px;text-align:right;color:#ffd75a;letter-spacing:4px;margin-top:-2px}
+.stats{display:flex;gap:8px}.pill{height:42px;background:linear-gradient(#314b28,#1b3320);border:2px solid #b0a35c;border-radius:10px;box-shadow:0 4px 12px #0008,inset 0 1px #fff3;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:17px}.icon{font-size:21px}.heart{color:#ff7567}.gold{color:#ffd45d}
+#quest{position:absolute;left:20px;bottom:22px;width:230px;padding:12px 15px;background:#102719df;border:2px solid #a99a58;border-radius:12px;box-shadow:0 5px 20px #0008}.eyebrow{color:#d8ca86;font-size:10px;letter-spacing:2px;font-weight:900}.questrow{display:flex;align-items:center;justify-content:space-between;margin-top:5px}.questrow b{font-size:15px}.bar{height:8px;border-radius:5px;background:#07130c;margin-top:8px;overflow:hidden}.fill{height:100%;width:0%;background:linear-gradient(90deg,#df9d32,#ffe46d);transition:.25s}
+#energy{position:absolute;right:20px;bottom:22px;width:190px;text-align:right}.energybar{height:12px;border:2px solid #8c9a62;border-radius:8px;background:#102719;padding:2px}.energybar>div{height:100%;width:100%;border-radius:5px;background:linear-gradient(90deg,#58bc79,#b7dc68);transition:.15s}.energylabel{font-size:11px;color:#d6e1ba;margin-bottom:5px}
+#controls{display:none;position:fixed;inset:0;pointer-events:none}#stick{position:absolute;left:28px;bottom:92px;width:110px;height:110px;border:2px solid #ffffff55;border-radius:50%;background:#18331d55;pointer-events:auto}#knob{position:absolute;width:48px;height:48px;border-radius:50%;left:31px;top:31px;background:#d7dfb5aa;border:2px solid #fff8}#dash{position:absolute;right:28px;bottom:115px;width:76px;height:76px;border-radius:50%;border:2px solid #fff8;background:#e5ad3caa;color:#fff;font-weight:900;pointer-events:auto;display:grid;place-items:center}
+#overlay{position:absolute;inset:0;background:radial-gradient(circle,#17351a80,#06130bdf);display:grid;place-items:center;pointer-events:auto;text-align:center}#card{width:min(520px,calc(100% - 40px));padding:28px 24px 24px;border:3px solid #b7a45e;border-radius:16px;background:linear-gradient(145deg,#1d4025eb,#102818ef);box-shadow:0 20px 70px #000;color:white}h1{font-family:Rye,serif;font-size:54px;line-height:1;margin:0;color:#f6dc74;text-shadow:0 4px #70491e,0 7px 15px #000}h1 small{display:block;font-family:Nunito;font-size:13px;letter-spacing:7px;color:#d3dfb3;margin:10px 0 18px}#card p{max-width:400px;margin:12px auto 20px;color:#cfe1c8;font-size:15px}.button{border:2px solid #f6d56d;border-radius:9px;padding:13px 28px;background:linear-gradient(#eeb843,#c17b25);color:#fff;font-family:Nunito;font-weight:900;font-size:17px;cursor:pointer;box-shadow:0 5px 0 #74501c,0 8px 20px #0008}.button:active{transform:translateY(3px);box-shadow:0 2px 0 #74501c}.hidden{display:none!important}@media(max-width:700px){.brand{font-size:18px}.topbar{left:10px;right:10px}.stats{gap:4px}.pill{height:36px;font-size:14px;padding:0 8px}.icon{font-size:18px}#quest{left:10px;bottom:10px;width:190px}#energy{right:10px;bottom:10px;width:140px}h1{font-size:39px}#controls{display:block}}
+</style></head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="topbar"><div class="brand">Jungle Explorer<span>RUINS OF CAYÓN</span></div><div class="stats"><div class="pill"><span class="icon heart">♥</span><b id="lives">3</b></div><div class="pill"><span class="icon">◆</span><span class="gold" id="gems">0</span></div></div></div><div id="quest"><div class="eyebrow">CURRENT EXPEDITION</div><div class="questrow"><b id="questName">Recover the Lost Relics</b><b id="count">0/8</b></div><div class="bar"><div class="fill" id="progress"></div></div></div><div id="energy"><div class="energylabel">EXPLORER ENERGY</div><div class="energybar"><div id="energyFill"></div></div></div><div id="overlay"><div id="card"><h1 id="title">Jungle Explorer<small>RUINS OF CAYÓN</small></h1><p id="message">Search the ancient ruins, collect the lost gems, and avoid the jungle guardians.</p><button class="button" id="start">BEGIN EXPEDITION</button></div></div></div>
+<div id="controls"><div id="stick"><div id="knob"></div></div><div id="dash">DASH</div></div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*DPR;c.height=H*DPR;c.style.width=W+'px';c.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const rand=(a,b)=>a+Math.random*(b-a);const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let state='menu',time=0,last=0,cam={x:0,y:0},shake=0;
+const world={w:2400,h:1600},keys={};let player,gems,enemies,particles,leaves,goal;
+function makeWorld(){
+ player={x:1200,y:800,r:20,vx:0,vy:0,angle:0,lives:3,inv:0,energy:100,dash:0};gems=[];enemies=[];particles=[];leaves=[];
+ for(let i=0;i<8;i++){let x,y;do{x=200+Math.random()*(world.w-400);y=180+Math.random()*(world.h-360)}while(Math.hypot(x-player.x,y-player.y)<320);gems.push({x,y,r:13,got:false,pulse:Math.random()*6});}
+ for(let i=0;i<10;i++){let x=150+Math.random()*(world.w-300),y=150+Math.random()*(world.h-300);enemies.push({x,y,vx:rand(-1,1)||.5,vy:rand(-1,1)||-.5,r:22,phase:Math.random()*6,type:i%3})}
+ for(let i=0;i<180;i++)leaves.push({x:Math.random()*world.w,y:Math.random()*world.h,s:5+Math.random()*13,a:Math.random()<.5?-1:1,h:Math.random()*.7+.3});
+ goal={x:1200,y:800,r:58};
+}
+makeWorld();
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();dash()}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function dash(){if(state==='play'&&player.energy>=28&&player.dash<=0){player.energy-=28;player.dash=.18;for(let i=0;i<12;i++)particles.push({x:player.x,y:player.y,vx:rand(-140,140),vy:rand(-140,140),life:1,color:'#d8c86d',r:rand(2,5)})}}
+let stick={x:0,y:0,id:null};const stickEl=document.getElementById('stick'),knob=document.getElementById('knob');
+stickEl.addPointerCapture=stickEl.setPointerCapture?stickEl.setPointerCapture.bind(stickEl):()=>{};
+stickEl.addEventListener('pointerdown',e=>{stick.id=e.pointerId;stickEl.setPointerCapture(e.pointerId);moveStick(e)});stickEl.addEventListener('pointermove',e=>{if(e.pointerId===stick.id)moveStick(e)});stickEl.addEventListener('pointerup',()=>{stick.id=null;stick.x=stick.y=0;knob.style.transform='translate(0,0)'});
+function moveStick(e){let r=stickEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=Math.hypot(dx,dy),ma=38;if(m>ma){dx=dx/m*ma;dy=dy/m*ma}stick.x=dx/ma;stick.y=dy/ma;knob.style.transform=`translate(${dx}px,${dy}px)`}
+document.getElementById('dash').addEventListener('pointerdown',e=>{e.prevent;dash()});
+function start(){makeWorld();state='play';time=0;document.getElementById('overlay').classList.add('hidden')}
+document.getElementById('start').addEventListener('click',start);
+function end(win){state='end';let title=document.getElementById('title'),msg=document.getElementById('message'),btn=document.getElementById('start');title.innerHTML=win?'Expedition Complete<small>TEMPLE SECURED</small>':'Expedition Lost<small>TRY AGAIN</small>';msg.textContent=win?'You recovered every lost relic and escaped the jungle guardians!':'The jungle guardians overwhelmed you. Study their paths and try again.';btn.textContent=win?'EXPLORE AGAIN':'TRY AGAIN';document.getElementById('overlay').classList.remove('hidden')}
+function update(dt){if(state!=='play')return;time+=dt;let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x,iy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+stick.y,m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m}player.vx=player.vx*0.75+ix*210*.25;player.vy=player.vy*0.75+iy*210*.25;if(player.dash>0){player.dash-=dt;player.vx+=ix*900*dt;player.vy+=iy*900*dt}player.x=clamp(player.x+player.vx*dt,40,world.w-40);player.y=clamp(player.y+player.vy*dt,40,world.h-40);if(m>.1)player.angle=Math.atan2(iy,ix);player.energy=clamp(player.energy+18*dt,0,100);player.inv=Math.max(0,player.inv-dt);
+for(let e of enemies){let speed=e.type===2?72:48;e.x+=e.vx*speed*dt;e.y+=e.vy*speed*dt;if(e.x<70||e.x>world.w-70)e.vx*=-1;if(e.y<70||e.y>world.h-70)e.vy*=-1;if(Math.hypot(e.x-player.x,e.y-player.y)<e.r+player.r){if(player.inv<=0&&player.dash<=0){player.lives--;player.inv=1.5;shake=12;player.vx=(player.x-e.x)*10;player.vy=(player.y-e.y)*10;if(player.lives<=0)end(false)}}}
+for(let g of gems)if(!g.got&&Math.hypot(g.x-player.x,g.y-player.y)<g.r+player.r){g.got=true;shake=4;for(let i=0;i<18;i++)particles.push({x:g.x,y:g.y,vx:rand(-160,160),vy:rand(-160,160),life:1,color:i%2?'#ffe77b':'#6ee4cb',r:rand(2,6)})}
+for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.98;p.vy*=.98;p.life-=dt}
+particles=particles.filter(p=>p.life>0);let got=gems.filter(g=>g.got).length;document.getElementById('gems').textContent=got;document.getElementById('count').textContent=got+'/8';document.getElementById('progress').style.width=(got/8*100)+'%';document.getElementById('lives').textContent=player.lives;document.getElementById('energyFill').style.width=player.energy+'%';if(got===8&&Math.hypot(player.x-goal.x,player.y-goal.y)<70)end(true);cam.x+=((player.x-W/2)-cam.x)*.08;cam.y+=((player.y-H/2)-cam.y)*.08;cam.x=clamp(cam.x,0,world.w-W);cam.y=clamp(cam.y,0,world.h-H)}
+function draw(){ctx.clearRect(0,0,W,H);ctx.save();let sx=(Math.random-.5)*shake,sy=(Math.random-.5)*shake;ctx.translate(-cam.x+sx,-cam.y+sy);shake*=.88;
+// ground
+ctx.fillStyle='#1d4d27';ctx.fillRect(0,0,world.w,world.h);ctx.fillStyle='#24582d';for(let x=0;x<world.w;x+=90)for(let y=0;y<world.h;y+=90){if((x/90+y/90)%3===0)ctx.fillRect(x,y,90,90)}
+// subtle paths
+ctx.strokeStyle='#47713a';ctx.lineWidth=30;ctx.globalAlpha=.35;ctx.beginPath();ctx.moveTo(0,800);ctx.bezierCurveTo(500,720,650,930,1100,790);ctx.bezierCurveTo(1550,650,1800,900,2400,760);ctx.stroke();ctx.globalAlpha=1;
+// ruined temple
+ctx.save();ctx.translate(goal.x,goal.y);ctx.fillStyle='#b5a76e';ctx.strokeStyle='#756d45';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,75,Math.PI,0);ctx.lineTo(75,24);ctx.lineTo(-75,24);ctx.closePath();ctx.fill();ctx.stroke();for(let i=-2;i<=2;i++){ctx.fillStyle=i%2?'#a69a62':'#c1b57d';ctx.fillRect(i*24-9,-20,18,54)}ctx.fillStyle='#f0d56a';ctx.beginPath();ctx.arc(0,-2,28,0,Math.PI*2);ctx.fill();ctx.fillStyle='#243b28';ctx.beginPath();ctx.arc(0,-2,16,0,Math.PI*2);ctx.fill();ctx.restore();
+// foliage
+for(let l of leaves){if(l.x<cam.x-40||l.x>cam.x+W+40||l.y<cam.y-40||l.y>cam.y+H+40)continue;ctx.save();ctx.translate(l.x,l.y);ctx.rotate(l.a*(.25+Math.sin(time+l.x)*.12));ctx.fillStyle=l.h>.5?'#32733a':'#3e8441';ctx.beginPath();ctx.ellipse(0,0,l.s, l.s*.45,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#71a54a';ctx.globalAlpha=.35;ctx.fillRect(-1,-l.s*.8,2,l.s*1.6);ctx.restore()}
+// gems
+for(let g of gems)if(!g.got){let pulse=1+Math.sin(time*4+g.pulse)*.12;ctx.save();ctx.translate(g.x,g.y);ctx.rotate(time*.8+g.pulse);ctx.shadowColor='#9affd9';ctx.shadowBlur=18;ctx.fillStyle='#67dbca';ctx.beginPath();ctx.moveTo(0,-15*pulse);ctx.lineTo(11*pulse,-3);ctx.lineTo(7*pulse,12);ctx.lineTo(-7*pulse,12);ctx.lineTo(-11*pulse,-3);ctx.closePath();ctx.fill();ctx.strokeStyle='#dafbf0';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
+// enemies
+for(let e of enemies){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(Math.atan2(e.vy,e.vx));ctx.shadowColor='#000';ctx.shadowBlur=8;ctx.fillStyle=e.type===1?'#6e4a24':'#263c25';ctx.beginPath();ctx.ellipse(0,0,24,17,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#9d7a3b';ctx.beginPath();ctx.moveTo(-8,-15);ctx.lineTo(-18,-25);ctx.lineTo(-4,-17);ctx.moveTo(8,-15);ctx.lineTo(18,-25);ctx.lineTo(4,-17);ctx.fill();ctx.fillStyle='#f5c84d';ctx.beginPath();ctx.arc(11,-5,3,0,Math.PI*2);ctx.fill();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(12,-5,1.4,0,Math.PI*2);ctx.fill();ctx.restore()}
+// player
+ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);if(player.inv>0&&Math.floor(player.inv*10)%2)ctx.globalAlpha=.35;ctx.fillStyle='#e6b66b';ctx.beginPath();ctx.arc(0,0,20,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d5a354';ctx.beginPath();ctx.arc(0,-3,16,Math.PI,0);ctx.fill();ctx.fillStyle='#2c5b3d';ctx.beginPath();ctx.ellipse(-4,2,13,18,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e8c27d';ctx.beginPath();ctx.arc(10,-1,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#3b2418';ctx.beginPath();ctx.arc(13,-3,3,0,Math.PI*2);ctx.fill();ctx.fillStyle='#8aa4a1';ctx.fillRect(-25,-4,28,8);ctx.fillStyle='#c4ae73';ctx.fillRect(-29,-7,7,14);ctx.restore();
+// particles
+for(let p of particles){ctx.globalAlpha=p.life;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+ctx.restore();
+// vignette
+let g=ctx.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,H*.75);g.addColorStop(.65,'transparent');g.addColorStop(1,'#07150bd0');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)
+}
+function loop(t){let dt=Math.min((t-last)/1000||0,.033);last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script></body></html>
