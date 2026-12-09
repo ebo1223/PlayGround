@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Hidden Temple</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="game-shell">
+  <canvas id="game" width="960" height="640"></canvas>
+  <div class="topbar">
+    <div class="brand"><span class="mark">◆</span><div><b>HIDDEN TEMPLE</b><small>CHAMBER I · THE SUNKEN GATE</small></div></div>
+    <div class="stats"><div><small>RELICS</small><strong id="relicCount">0 / 3</strong></div><div><small>HEALTH</small><strong id="healthPips">◆ ◆ ◆</strong></div></div>
+  </div>
+  <div id="message" class="message"></div>
+  <div id="overlay" class="overlay">
+    <div class="eyebrow">THE LOST SHRINE AWAITS</div>
+    <h1>HIDDEN<br><em>TEMPLE</em></h1>
+    <p>Recover the three sun relics and unseal the ancient gate.</p>
+    <button id="startBtn">ENTER THE TEMPLE <span>→</span></button>
+    <div class="controls"><b>WASD</b> / <b>ARROWS</b> Move &nbsp; <b>SPACE</b> Dash</div>
+  </div>
+  <div id="win" class="overlay hidden">
+    <div class="eyebrow">THE GATE IS OPEN</div><h1>TEMPLE<br><em>CONQUERED</em></h1>
+    <p id="winTime">You escaped with the ancient relics.</p>
+    <button id="againBtn">EXPLORE AGAIN <span>↻</span></button>
+  </div>
+  <div class="mobile-controls"><button data-dir="up">▲</button><div><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button></div></div>
+</div>
+<script src="game.js"></script>
+</body></html>
