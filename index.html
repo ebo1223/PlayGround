@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treasure Island</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☠</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game">
+  <canvas id="c"></canvas>
+  <header>
+    <div class="brand"><div class="coin">◆</div><div><b>TREASURE</b><span>ISLAND</span></div></div>
+    <div class="topStats">
+      <div class="pill"><span class="heart">♥</span><span id="hpText">100</span></div>
+      <div class="pill"><span class="mapico">▣</span><span id="mapText">0 / 3</span></div>
+      <div class="pill"><span class="coinico">●</span><span id="coinText">0</span></div>
+    </div>
+  </header>
+  <aside id="quest">
+    <div class="qtitle">CURRENT QUEST</div>
+    <div class="questrow"><div class="qicon">▣</div><div><b>Find the ancient map</b><small id="questSub">Map pieces 0 / 3</small></div></div>
+  </aside>
+  <div id="toast"></div>
+  <div id="start">
+    <div class="card">
+      <div class="skull">☠</div>
+      <h1>TREASURE ISLAND</h1>
+      <p>Three map pieces. One buried fortune.</p>
+      <button id="play">SET SAIL</button>
+      <div class="keys"><span>WASD / ARROWS</span> Move &nbsp; <span>SPACE</span> Sword &nbsp; <span>E</span> Interact</div>
+    </div>
+  </div>
+  <div id="win"><div class="card"><div class="skull">★</div><h1>FORTUNE FOUND!</h1><p id="winText"></p><button id="again">PLAY AGAIN</button></div></div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
