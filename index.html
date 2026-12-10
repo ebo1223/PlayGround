@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Golden Compass — Ash Polar Atlas</title>
+<style>
+:root{--ink:#18150f;--paper:#d8c9a3;--gold:#d6ad52;--red:#8d2f24;--blue:#91adbc}
+*{box-sizing:border-box} body{margin:0;font-family:Georgia,'Times New Roman',serif;color:var(--ink);background:#17150f;overflow:hidden}
+#game{position:relative;width:100vw;height:100vh;overflow:hidden;background:#111}
+canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+#vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 140px 45px rgba(10,8,5,.75)}
+#topbar{position:absolute;top:18px;left:18px;right:18px;height:58px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.brand{color:#ede3c4;text-shadow:0 2px 7px #000;font-size:21px;letter-spacing:4px;text-transform:uppercase}
+.brand small{display:block;font-size:9px;letter-spacing:3px;opacity:.75;margin-top:5px}
+#stats{display:flex;gap:8px}.pill{background:rgba(24,21,15,.84);border:1px solid rgba(214,173,82,.45);color:#eee3c5;border-radius:3px;padding:9px 11px;font-size:12px;letter-spacing:1px}
+#panel{position:absolute;right:18px;top:92px;width:min(310px,calc(100vw - 36px));background:rgba(218,202,166,.94);border:1px solid #7e6540;box-shadow:0 12px 35px rgba(0,0,0,.45);padding:16px;transform:translateX(110%);transition:.35s ease}.open{transform:translateX(0)!important}
+.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:3px;color:#76613a}.panelTitle{font-size:24px;margin:5px 0 8px}.text{font-size:14px;line-height:1.45}.row{display:flex;gap:8px;margin-top:12px}button{border:1px solid #66583d;background:#ede1bd;color:#211d15;font-family:Georgia,serif;padding:9px 12px;cursor:pointer}button:hover{background:#d6ad52}button.primary{background:#7e3127;border-color:#54201a;color:#fff}
+#compass{position:absolute;left:18px;bottom:18px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#cdbd91 0 48%,#9b895e 49% 51%,#3a3426 52% 54%,#c5b382 55% 57%,rgba(25,23,17,.9) 58%);box-shadow:0 8px 25px #000;border:2px solid #5b4e35;transition:.2s}.needle{position:absolute;left:67px;top:24px;width:16px;height:102px;transform-origin:50% 51%;transition:transform .8s cubic-bezier(.2,.7,.2,1)}.needle:before{content:'';position:absolute;left:0;top:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:54px solid #9d3025}.needle:after{content:'';position:absolute;left:0;bottom:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:48px solid #ddd1a7}.compassRing{position:absolute;inset:11px;border-radius:50%;border:1px dotted rgba(50,43,31,.7);font-size:10px}.n{position:absolute;top:-3px;left:63px}.s{position:absolute;bottom:-3px;left:64px}.w{position:absolute;left:0;top:64px}.e{position:absolute;right:0;top:64px}
+#hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(24,21,15,.88);color:#ede3c4;padding:9px 14px;font-size:12px;letter-spacing:1px;opacity:0;transition:.2s}#hint.show{opacity:1}
+#start{position:absolute;inset:0;z-index:10;background:radial-gradient(circle at 68% 38%,rgba(209,181,112,.13),transparent 27%),linear-gradient(135deg,#25261f,#0e100f 70%);display:grid;place-items:center;color:#eadfb9;text-align:center}#start.hidden{display:none}.titleCard{width:min(620px,calc(100vw - 40px));border-top:1px solid #b3975e;border-bottom:1px solid #b3975e;padding:34px 20px}.titleCard h1{font-size:clamp(38px,8vw,78px);font-weight:normal;letter-spacing:8px;margin:0;text-shadow:0 5px 20px #000}.titleCard p{letter-spacing:4px;font-size:12px;margin:20px 0 28px}.titleCard button{font-size:14px;padding:13px 28px;letter-spacing:2px;background:#bda15d;color:#17140e;border:0}
+#toast{position:absolute;top:88px;left:50%;transform:translate(-50%,-20px);background:#201e17;color:#f1e5bf;border:1px solid #9d8150;padding:10px 16px;font-size:13px;opacity:0;transition:.3s;pointer-events:none}#toast.show{transform:translate(-50%,0);opacity:1}
+#objective{position:absolute;left:18px;top:88px;width:260px;color:#f0e6c9;text-shadow:0 2px 5px #000;font-size:12px;letter-spacing:1px}.objectiveLabel{color:#d0b66f;font-size:9px;text-transform:uppercase;letter-spacing:3px}
+@media(max-width:700px){.brand{font-size:14px}.pill{font-size:10px;padding:7px}.brand small{display:none}#objective{top:74px}#compass{width:116px;height:116px}.needle{left:51px;top:15px;transform:scale(.75)}#panel{top:auto;bottom:145px}.n{left:47px}.s{left:48px}.w{top:48px}.e{top:48px}}
+</style>
+</head>
+<body>
+<div id="game"><canvas id="canvas"></canvas><div id="vignette"></div>
+<div id="topbar"><div class="brand">The Golden Compass<small>THE ASH POLAR ATLAS</small></div><div id="stats"><div class="pill">SEALS <span id="seals">0/4</span></div><div class="pill">WIND <span id="wind">CALM</span></div></div></div>
+<div id="objective"><div class="objectiveLabel">Current bearing</div><div id="objectiveText">Reach the northern observatory</div></div>
+<div id="panel"><div class="eyebrow" id="panelEyebrow">Atlas discovery</div><h2 class="panelTitle" id="panelTitle">Ashen Observatory</h2><div class="text" id="panelText"></div><div class="row" id="panelActions"></div></div>
+<div id="compass"><div class="compassRing"><b class="n">N</b><b class="s">S</b><b class="w">W</b><b class="e">E</b></div><div class="needle" id="needle"></div></div>
+<div id="hint">WALK TO A POINT OF INTEREST</div><div id="toast"></div>
+<div id="start"><div class="titleCard"><h1>THE GOLDEN<br>COMPASS</h1><p>AN ASH POLAR ADVENTURE</p><button id="begin">OPEN THE ATLAS</button></div></div>
+</div>
+<script>
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+let w,h,started=false,player={x:.5,y:.68,r:12},seals=[],visited=new Set(),active=null,last=0,worldTime=0;
+const pois=[
+ {id:'obs',x:.5,y:.18,type:'observatory',name:'Ashen Observatory',icon:'✦',desc:'An old brass instrument hums beneath the shattered dome. Its lens points north.'},
+ {id:'bell',x:.18,y:.38,type:'bell',name:'The Silent Bell',icon:'♢',desc:'The bell has no clapper. Frosted runes circle the iron body.'},
+ {id:'fox',x:.79,y:.47,type:'fox',name:'Ember Fox Camp',icon:'▲',desc:'A lone tracker watches the mountains. She knows where the rift door can be found.'},
+ {id:'lake',x:.68,y:.75,type:'lake',name:'Glass-Lake Shrine',icon:'●',desc:'Black water reflects a sky full of another constellation.'},
+ {id:'gate',x:.82,y:.16,type:'gate',name:'The North Gate',icon:'⌂',desc:'Four seal-markings wait in the ice.'}
+];
+function resize(){const d=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+let target=null;canvas.addEventListener('pointerdown',e=>{if(!started)return;target={x:e.clientX/w,y:e.clientY/h}});
+function rng(n){let x=Math.sin(n*999)*10000;return x-Math.floor(x)}
+function drawWorld(t){worldTime=t*.001;ctx.clearRect(0,0,w,h);
+ let grad=ctx.createLinearGradient(0,0,w,h);grad.addColorStop(0,'#9ca99d');grad.addColorStop(.4,'#66756b');grad.addColorStop(1,'#b6b4a0');ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+ // distant mountains
+ ctx.fillStyle='#4d5a55';ctx.beginPath();ctx.moveTo(0,h*.48);for(let i=0;i<=10;i++){let x=i*w/10,y=h*(.28+rng(i)*.18);ctx.lineTo(x,y)}ctx.lineTo(w,h*.58);ctx.lineTo(0,h*.58);ctx.fill();
+ ctx.fillStyle='#ddd9c5';ctx.beginPath();ctx.moveTo(0,h*.46);for(let i=0;i<=10;i++){let x=i*w/10,y=h*(.31+rng(i+20)*.12);ctx.lineTo(x,y)}ctx.lineTo(w,h*.50);ctx.lineTo(0,h*.50);ctx.fill();
+ // snow/paths
+ ctx.fillStyle='#bab9a6';ctx.beginPath();ctx.moveTo(player.x*w,player.y*h);ctx.bezierCurveTo(w*.38,h*.48,w*.58,h*.42,w*.5,h*.18);ctx.strokeStyle='rgba(224,213,178,.8)';ctx.lineWidth=34;ctx.lineCap='round';ctx.stroke();
+ // atmospheric streaks
+ ctx.strokeStyle='rgba(255,255,255,.09)';ctx.lineWidth=2;for(let i=0;i<35;i++){let x=(rng(i*7)+t*.00001*i*2)%1*w,y=rng(i*13)*h;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+35,y+8);ctx.stroke()}
+ // POIs
+ pois.forEach((p,i)=>drawPOI(p,i,t));
+ // player
+ let px=player.x*w,py=player.y*h;ctx.save();ctx.translate(px,py);ctx.shadowColor='#000';ctx.shadowBlur=10;ctx.fillStyle='#2a2924';ctx.beginPath();ctx.arc(0,-8,8,0,7);ctx.fill();ctx.fillStyle='#8f3c30';ctx.fillRect(-9,-1,18,24);ctx.fillStyle='#171713';ctx.beginPath();ctx.moveTo(-9,21);ctx.lineTo(-3,37);ctx.lineTo(3,37);ctx.lineTo(9,21);ctx.fill();ctx.restore();
+}
+function drawPOI(p,i,t){let x=p.x*w,y=p.y*h;ctx.save();ctx.translate(x,y);
+ if(p.type==='observatory'||p.type==='gate'){ctx.fillStyle='#4a4b45';ctx.fillRect(-24,-42,48,42);ctx.fillStyle='#252820';ctx.beginPath();ctx.arc(0,-42,24,Math.PI,0);ctx.fill();ctx.fillStyle='#b69a5a';ctx.fillRect(-3,-30,6,30)}
+ if(p.type==='bell'){ctx.fillStyle='#3c4139';ctx.beginPath();ctx.moveTo(-16,-42);ctx.quadraticCurveTo(-20,-8,-27,3);ctx.lineTo(27,3);ctx.quadraticCurveTo(20,-8,16,-42);ctx.fill();ctx.fillRect(-30,3,60,5);ctx.strokeStyle='#b6a46e';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-16,23,0,Math.PI*2);ctx.stroke()}
+ if(p.type==='fox'){ctx.fillStyle='#7b3b28';ctx.beginPath();ctx.moveTo(-25,-10);ctx.lineTo(-12,-35);ctx.lineTo(8,-35);ctx.lineTo(29,-10);ctx.fill();ctx.fillStyle='#26231c';ctx.fillRect(-13,-35,4,30);ctx.fillRect(9,-35,4,30)}
+ if(p.type==='lake'){ctx.fillStyle='#202a27';ctx.beginPath();ctx.ellipse(0,8,38,16,0,0,7);ctx.fill();ctx.strokeStyle='rgba(180,220,220,.7)';ctx.beginPath();ctx.moveTo(-30,8);ctx.lineTo(30,8);ctx.stroke()}
+ ctx.fillStyle='#d8bd75';ctx.font='20px Georgia';ctx.textAlign='center';ctx.fillText(p.icon,0,-58+Math.sin(t*.003+i)*3);ctx.restore();
+}
+function update(dt){if(!started)return;let dx=0,dy=0;if(keys.w||keys.arrowup)dy-=1;if(keys.s||keys.arrowdown)dy+=1;if(keys.a||keys.arrowleft)dx-=1;if(keys.d||keys.arrowright)dx+=1;if(target){let tx=target.x*w,ty=target.y*h,px=player.x*w,py=player.y*h;dx=(tx-px)/w;dy=(ty-py)/h;if(Math.hypot(tx-px,ty-py)<8)target=null}let len=Math.hypot(dx,dy);if(len){player.x+=dx/len*dt*.00012;player.y+=dy/len*dt*.00012}player.x=Math.max(.03,Math.min(.97,player.x));player.y=Math.max(.08,Math.min(.92,player.y));
+let near=null,best=.075;pois.forEach(p=>{let d=Math.hypot(player.x-p.x,player.y-p.y);if(d<best){best=d;near=p}});active=near;let hint=document.getElementById('hint');hint.classList.toggle('show',!!near);if(near)hint.textContent='PRESS E — '+near.name.toUpperCase();
+// compass needle tracks nearest objective
+let goal=seals.length<4?pois[seals.length===0?1:seals.length===1?2:seals.length===2?3:4]:pois[4];let angle=Math.atan2((goal.y-player.y)*h,(goal.x-player.x)*w)*180/Math.PI+90;document.getElementById('needle').style.transform='rotate('+angle+'deg)';}
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&active)openPanel(active)});
+function openPanel(p){let panel=document.getElementById('panel');document.getElementById('panelEyebrow').textContent=visited.has(p.id)?'Atlas record':'New discovery';document.getElementById('panelTitle').textContent=p.name;document.getElementById('panelText').textContent=p.desc;visited.add(p.id);let actions=document.getElementById('panelActions');actions.innerHTML='';
+let close=document.createElement('button');close.textContent='Return';close.onclick=()=>panel.classList.remove('open');actions.append(close);
+if(p.type==='bell'){addAction(actions,'Read the runes',()=>solvePuzzle(p,'Choose the symbol of truth','Three symbols face north. The compass turns only for the symbol that opens — not the one that repeats.',['☉','♢','☾'],1))}
+if(p.type==='fox'){addAction(actions,'Ask for the route',()=>{toast('“Follow the glass lake. It remembers every northern road.”');p.desc='The tracker has marked a safe route through the snow.'})}
+if(p.type==='lake'){addAction(actions,'Gaze into the reflection',()=>solvePuzzle(p,'Read the hidden constellation','Mirror the sequence shown in the ice: STAR, MOON, STAR.',['STAR','MOON','SUN'],[0,2,0]))}
+if(p.type==='observatory'){addAction(actions,'Turn the brass lens',()=>solvePuzzle(p,'Align the polar stars','Set the lens to the three truths: TRUTH / COURAGE / CHOICE.',['CHOICE','TRUTH','COURAGE'],[1,2,0]))}
+if(p.type==='gate'){addAction(actions,'Present the compass seals',()=>gateSequence())}
+panel.classList.add('open')}
+function addAction(parent,label,fn){let b=document.createElement('button');b.className='primary';b.textContent=label;b.onclick=fn;parent.append(b)}
+function solvePuzzle(p,title,rule,choices,answer){let panel=document.getElementById('panel');document.getElementById('panelTitle').textContent=title;document.getElementById('panelText').textContent=rule;let actions=document.getElementById('panelActions');actions.innerHTML='';let seq=[];
+choices.forEach((c,i)=>{let b=document.createElement('button');b.textContent=c;b.onclick=()=>{seq.push(i);if(Array.isArray(answer)){if(seq.length===answer.length){if(seq.every((v,j)=>v===answer[j]))winSeal(p);else{seq=[];toast('The compass needle trembles — try again.')}}}else{if(i===answer)winSeal(p);else toast('The symbols shift. That is not the truth.')}};actions.append(b)});let b=document.createElement('button');b.textContent='Leave';b.onclick=()=>panel.classList.remove('open');actions.append(b)}
+function winSeal(p){if(!seals.includes(p.id)){seals.push(p.id);document.getElementById('seals').textContent=seals.length+'/4';toast('Compass seal recovered: '+(seals.length)+' / 4')}document.getElementById('objectiveText').textContent=seals.length<4?'Seek the remaining compass seals':'Return to the North Gate';document.getElementById('panel').classList.remove('open')}
+function gateSequence(){let panel=document.getElementById('panel');document.getElementById('panelTitle').textContent='The North Gate';if(seals.length<4){document.getElementById('panelText').textContent='The gate recognizes '+seals.length+' of 4 seals. More truths must be found among the compass markers.';document.getElementById('panelActions').innerHTML='<button onclick="document.getElementById(\'panel\').classList.remove(\'open\')">Return</button>';return}
+document.getElementById('panelText').textContent='All four seals turn as one. Beyond the gate lies the Aurora Rift — and the last choice.';let actions=document.getElementById('panelActions');actions.innerHTML='';addAction(actions,'Follow the truth',()=>ending('TRUTH','The rift opens, revealing a continent beyond the map. You carry the compass home, leaving a sky of possibilities behind.'));addAction(actions,'Keep the compass',()=>ending('CHOICE','You close the gate and keep the compass. No crown or prophecy decides your road — only the marks you make upon it.'))}
+function ending(word,body){document.getElementById('panelText').innerHTML='<b>'+word+'</b><br><br>'+body+'<br><br><em>Journey complete — '+seals.length+' seals recovered.</em>';document.getElementById('panelActions').innerHTML='<button class="primary" onclick="location.reload()">Journey again</button>';document.getElementById('objectiveText').textContent='The atlas is complete'}
+function toast(s){let t=document.getElementById('toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),2400)}
+document.getElementById('begin').onclick=()=>{document.getElementById('start').classList.add('hidden');started=true;toast('Find the truth markers. Press E to investigate.')};
+function loop(t){update(t-last);last=t;drawWorld(t);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script>
+</body>
+</html>
