@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The Lost Explorer</title>
+<style>
+  :root{--ink:#081917;--paper:#f4dba1;--gold:#d7a84b;--red:#9f3027;--green:#4f8061}
+  *{box-sizing:border-box} body{margin:0;background:#071211;color:#f7edcf;font-family:Georgia,'Times New Roman',serif;overflow:hidden}
+  canvas{display:block;width:100vw;height:100vh}
+  #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 3px #000}
+  #top{position:absolute;left:24px;right:24px;top:18px;display:flex;justify-content:space-between;align-items:flex-start}
+  .title{font-size:15px;letter-spacing:.22em;text-transform:uppercase;color:#c7a66a}.title b{display:block;font-size:30px;letter-spacing:.02em;color:#fff4ca;margin-top:2px}
+  #status{display:flex;gap:10px}.chip{background:#10231ff2;border:1px solid #8d7852;border-radius:3px;padding:9px 12px;min-width:115px;box-shadow:0 4px 12px #0007}
+  .chip label{display:block;font:11px/1.2 Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#b9aa82}.bar{height:7px;background:#263530;margin-top:7px;border-radius:1px;overflow:hidden}.fill{height:100%;background:#d1ad62;transition:width .2s}
+  #objective{position:absolute;left:24px;bottom:24px;width:300px;background:linear-gradient(90deg,#0d201cf5,#0d201ccc 82%,transparent);border-left:3px solid #c79d51;padding:12px 16px 13px}
+  #objective label{font:11px Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#bc9f62}#objectiveText{font-size:17px;margin-top:5px}
+  #map{position:absolute;right:24px;bottom:24px;width:180px;height:180px;border-radius:50%;border:2px solid #a18a5b;overflow:hidden;background:#31483d;box-shadow:0 6px 20px #0009}
+  #crosshair{position:absolute;width:18px;height:18px;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #e8d39a;border-radius:50%;opacity:.65}.crossdot{position:absolute;width:3px;height:3px;background:#e8d39a;border-radius:50%;left:7.5px;top:7.5px}
+  #prompt{position:absolute;left:50%;bottom:82px;transform:translateX(-50%);background:#081311dc;border:1px solid #a48b56;padding:9px 16px;font:14px Arial,sans-serif;letter-spacing:.08em;display:none}
+  #start,#end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#19372ed9,#06100fef 67%);pointer-events:auto}
+  #start.hidden,#end.hidden{display:none}.panel{text-align:center;width:min(560px,80vw);border-top:1px solid #a58c5a;border-bottom:1px solid #a58c5a;padding:28px 20px 32px;background:#0a1714b3}
+  .eyebrow{font:12px Arial,sans-serif;letter-spacing:.35em;text-transform:uppercase;color:#c1a163}.panel h1{font-size:58px;margin:8px 0 6px;color:#f4e8bb}.panel p{color:#bdc8b7;line-height:1.6;margin:12px auto 22px;max-width:460px}.panel button{pointer-events:auto;border:1px solid #d1ad67;background:#b88d43;color:#101711;font:700 13px Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;padding:13px 22px;cursor:pointer}.panel button:hover{background:#ddb967}.controls{font:12px Arial,sans-serif;color:#aeb89f;margin-top:18px}.controls b{color:#eadbaf}
+  #message{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.95);font-size:28px;color:#f6e7b6;text-align:center;opacity:0;transition:.35s;white-space:nowrap}#message.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div id="top"><div class="title">Field Journal / 1924<b>The Lost Explorer</b></div><div id="status"><div class="chip"><label>Health</label><div class="bar"><div id="health" class="fill" style="width:100%"></div></div></div><div class="chip"><label>Relics <span id="relicCount">0 / 3</span></label><div class="bar"><div id="relicBar" class="fill" style="width:0%"></div></div></div></div></div>
+  <div id="objective"><label>Current Objective</label><div id="objectiveText">Find the three temple relics</div></div>
+  <canvas id="map" width="180" height="180"></canvas>
+  <div id="crosshair"><div class="crossdot"></div></div><div id="prompt"></div><div id="message"></div>
+  <div id="start"><div class="panel"><div class="eyebrow">An expedition to the forbidden valley</div><h1>The Lost Explorer</h1><p>A forgotten temple has awakened. Recover the three sun relics and reach the obelisk before the jungle claims you.</p><button id="startBtn">Begin Expedition</button><div class="controls"><b>WASD</b> move &nbsp; <b>Mouse</b> look &nbsp; <b>E</b> interact &nbsp; <b>Shift</b> run</div></div></div>
+  <div id="end" class="hidden"><div class="panel"><div class="eyebrow" id="endEyebrow">Expedition complete</div><h1 id="endTitle">The Temple Revealed</h1><p id="endText"></p><button id="againBtn">Explore Again</button></div></div>
+</div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),map=document.getElementById('map'),mctx=map.getContext('2d');
+let W,H,dpr,last=0,playing=false,won=false,keys={},mx=0,my=0;
+const player={x:0,y:0,angle:0,pitch:0,health:100,run:false};
+const relics=[{x:-110,z:-180,taken:false,rot:0},{x:175,z:-80,taken:false,rot:1},{x:-155,z:150,taken:false,rot:2}];
+const trees=[];for(let i=0;i<95;i++){let x=(Math.random()-0.5)*850,z=(Math.random()-0.5)*850;if(Math.hypot(x,z)<55||Math.abs(x)<35&&Math.abs(z)<35)continue;trees.push({x,z,r:10+Math.random()*18,h:55+Math.random()*45})}
+const ruins=[{x:-115,z:-185,s:20},{x:170,z:-85,s:18},{x:-160,z:145,s:22},{x:90,z:180,s:16}];
+function resize(){dpr=Math.min(devicePixelRatio,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){player.angle+=e.movementX*.0025;player.pitch=Math.max(-.6,Math.min(.6,player.pitch-e.movementY*.0015))}});
+canvas.addEventListener('click',()=>{if(playing)canvas.requestPointerLock()});
+function start(){playing=true;won=false;player.x=0;player.y=0;player.angle=0;player.pitch=0;player.health=100;relics.forEach(r=>r.taken=false);document.getElementById('start').classList.add('hidden');document.getElementById('end').classList.add('hidden');canvas.requestPointerLock();updateHUD();}
+document.getElementById('startBtn').onclick=start;document.getElementById('againBtn').onclick=start;
+function interact(){if(!playing)return;let nearest=null,nd=28;for(const r of relics){if(r.taken)continue;let d=Math.hypot(r.x-player.x,r.z-player.y);if(d<nd){nearest=r;nd=d}}if(nearest){nearest.taken=true;showMessage('SUN RELIC ACQUIRED');updateHUD();}}
+function showMessage(s){let e=document.getElementById('message');e.textContent=s;e.classList.add('show');clearTimeout(showMessage.t);showMessage.t=setTimeout(()=>e.classList.remove('show'),1500)}
+function updateHUD(){let n=relics.filter(r=>r.taken).length;document.getElementById('health').style.width=player.health+'%';document.getElementById('relicCount').textContent=n+' / 3';document.getElementById('relicBar').style.width=(n/3*100)+'%';document.getElementById('objectiveText').textContent=n<3?'Find the three temple relics':'Return to the central obelisk'}
+function project(x,y,z){let dx=x-player.x,dz=z-player.y,ca=Math.cos(player.angle),sa=Math.sin(player.angle);let rx=dx*ca-dz*sa,rz=dx*sa+dz*ca;if(rz<1)return null;let f=W*.78;return {x:W/2+(rx/rz)*f,y:H/2+(player.pitch*H)-(y/rz)*f,s:f/rz}}
+function poly(points,fill,stroke){ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
+function rectWorld(cx,z,half,baseHeight,height,fill){let p1=project(cx-half,baseHeight,z),p2=project(cx+half,baseHeight,z),p3=project(cx+half,baseHeight+height,z),p4=project(cx-half,baseHeight+height,z);if(p1&&p2&&p3&&p4)poly([p1,p2,p3,p4],fill)}
+function draw(){ctx.clearRect(0,0,W,H);let horizon=H/2+player.pitch*H;let sky=ctx.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#87aaa1');sky.addColorStop(.7,'#bdd0b1');ctx.fillStyle=sky;ctx.fillRect(0,0,W,horizon);ctx.fillStyle='#d7c8a1';ctx.fillRect(0,horizon,W,H-horizon);
+  // distant mountains
+  ctx.fillStyle='#718c72';ctx.beginPath();ctx.moveTo(0,horizon);for(let i=0;i<=12;i++){let x=i*W/12;let y=horizon-45-Math.abs(Math.sin(i*1.7))*70;ctx.lineTo(x,y)}ctx.lineTo(W,horizon);ctx.fill();
+  // ground grid / jungle floor
+  ctx.fillStyle='#75865a';ctx.fillRect(0,horizon,W,H-horizon);ctx.strokeStyle='#5f7650';ctx.lineWidth=1;for(let i=-12;i<=12;i++){let p1=project(i*25,0,-250),p2=project(i*25,0,250);if(p1&&p2){ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke()}}for(let z=-220;z<220;z+=25){let p1=project(-300,0,z),p2=project(300,0,z);if(p1&&p2){ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke()}}
+  let objs=[];for(const t of trees)objs.push({d:Math.hypot(t.x-player.x,t.z-player.y),type:'tree',v:t});for(const r of ruins)objs.push({d:Math.hypot(r.x-player.x,r.z-player.y),type:'ruin',v:r});for(const r of relics)if(!r.taken)objs.push({d:Math.hypot(r.x-player.x,r.z-player.y),type:'relic',v:r});objs.push({d:Math.hypot(player.x,player.y),type:'center',v:null});objs.sort((a,b)=>b.d-a.d);
+  for(const o of objs){if(o.type==='tree')drawTree(o.v);if(o.type==='ruin')drawRuin(o.v);if(o.type==='relic')drawRelic(o.v);if(o.type==='center')drawObelisk()}
+}
+function drawTree(t){let ca=project(t.x,0,t.z);if(!ca)return;let top=project(t.x,t.h,t.z);if(!top)return;ctx.fillStyle='#4b402c';ctx.fillRect(ca.x-top.s*.16,top.y,top.s*.32,ca.y-top.y);ctx.fillStyle='#1d5138';ctx.beginPath();ctx.arc(top.x,top.y,top.s*18,0,Math.PI*2);ctx.fill();ctx.fillStyle='#2d6946';ctx.beginPath();ctx.arc(top.x-top.s*8,top.y+top.s*4,top.s*12,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(top.x+top.s*9,top.y+top.s*5,top.s*11,0,Math.PI*2);ctx.fill()}
+function drawRuin(r){rectWorld(r.x,r.z,r.s,0,r.s*.8,'#877d62');rectWorld(r.x,r.z,r.s*.75,r.s*.8,r.s*.18,'#9d9270')}
+function drawRelic(r){let p=project(r.x,18,r.z);if(!p)return;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(r.rot+performance.now()/900);ctx.fillStyle='#c99e3d';ctx.strokeStyle='#f1d27b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-p.s*20);ctx.lineTo(p.s*12,-p.s*5);ctx.lineTo(p.s*8,p.s*15);ctx.lineTo(-p.s*8,p.s*15);ctx.lineTo(-p.s*12,-p.s*5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();let glow=ctx.createRadialGradient(p.x,p.y,p.s*2,p.x,p.y,p.s*35);glow.addColorStop(0,'#f8d87555');glow.addColorStop(1,'transparent');ctx.fillStyle=glow;ctx.fillRect(p.x-p.s*35,p.y-p.s*35,p.s*70,p.s*70)}
+function drawObelisk(){let p=project(0,0,0);if(!p)return;let top=project(0,75,0);if(!top)return;ctx.fillStyle='#8d8468';ctx.beginPath();ctx.moveTo(p.x-top.s*14,p.y);ctx.lineTo(top.x-top.s*9,top.y);ctx.lineTo(top.x+top.s*9,top.y);ctx.lineTo(p.x+top.s*14,p.y);ctx.closePath();ctx.fill();ctx.fillStyle='#bba977';ctx.beginPath();ctx.moveTo(top.x,top.y-top.s*18);ctx.lineTo(top.x-top.s*10,top.y);ctx.lineTo(top.x+top.s*10,top.y);ctx.closePath();ctx.fill();ctx.strokeStyle='#d8c58d';ctx.lineWidth=1;ctx.strokeRect(top.x-top.s*6,top.y+top.s*8,top.s*12,top.s*20)}
+function update(dt){if(!playing)return;let speed=(keys.shift?150:90)*dt,dx=0,dz=0;if(keys.w){dx+=Math.cos(player.angle)*speed;dz+=Math.sin(player.angle)*speed}if(keys.s){dx-=Math.cos(player.angle)*speed;dz-=Math.sin(player.angle)*speed}if(keys.a){dx+=Math.cos(player.angle-Math.PI/2)*speed;dz+=Math.sin(player.angle-Math.PI/2)*speed}if(keys.d){dx+=Math.cos(player.angle+Math.PI/2)*speed;dz+=Math.sin(player.angle+Math.PI/2)*speed}let nx=Math.max(-390,Math.min(390,player.x+dx)),nz=Math.max(-390,Math.min(390,player.y+dz));player.x=nx;player.y=nz;
+  let prompt=document.getElementById('prompt');prompt.style.display='none';for(const r of relics){if(!r.taken&&Math.hypot(r.x-player.x,r.z-player.y)<28){prompt.textContent='Press E to recover the sun relic';prompt.style.display='block'}}let n=relics.filter(r=>r.taken).length;if(n===3&&Math.hypot(player.x,player.y)<32){finish(true)}
+  drawMap()
+}
+function drawMap(){mctx.clearRect(0,0,180,180);mctx.fillStyle='#31483d';mctx.fillRect(0,0,180,180);mctx.strokeStyle='#5d735a';mctx.beginPath();mctx.arc(90,90,70,0,7);mctx.stroke();for(const t of trees){let x=90+t.x*.19,y=90+t.z*.19;mctx.fillStyle='#1b4c35';mctx.fillRect(x-1,y-1,3,3)}for(const r of relics)if(!r.taken){mctx.fillStyle='#d8b45d';mctx.beginPath();mctx.arc(90+r.x*.19,90+r.z*.19,4,0,7);mctx.fill()}mctx.fillStyle='#f2dfad';mctx.beginPath();mctx.arc(90+player.x*.19,90+player.y*.19,5,0,7);mctx.fill();mctx.fillStyle='#1c3d34';mctx.beginPath();mctx.arc(90,90,4,0,7);mctx.fill()}
+function finish(win){playing=false;won=win;if(document.pointerLockElement)document.exitPointerLock();let end=document.getElementById('end');end.classList.remove('hidden');document.getElementById('endEyebrow').textContent=win?'Expedition complete':'Expedition lost';document.getElementById('endTitle').textContent=win?'The Temple Revealed':'Claimed by the Jungle';document.getElementById('endText').textContent=win?'You restored the three sun relics and unlocked the forgotten sanctuary. The expedition lives on in your journal.':'The jungle remains silent.'}
+function loop(t){let dt=Math.min(.03,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}drawMap();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
