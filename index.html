@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Mystery Mountain</title>
+  <style>
+    :html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#081626;font-family:Georgia,'Times New Roman',serif}
+    body{touch-action:none}
+    canvas{display:block;width:100vw;height:100vh}
+    .hud{position:fixed;inset:18px 22px auto;display:flex;justify-content:space-between;align-items:flex-start;color:#fff;text-shadow:0 2px 6px #081626;pointer-events:none}
+    .brand{font-size:20px;letter-spacing:4px;font-weight:bold}.brand small{display:block;font-family:system-ui;font-size:10px;letter-spacing:3px;color:#bcdbef;margin-top:5px}
+    .stats{text-align:right;font-family:system-ui;font-size:13px}.stats b{color:#ffcf70;font-size:18px}
+    .controls{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:10px}
+    .key{width:58px;height:58px;border:2px solid rgba(255,255,255,.65);border-radius:50%;background:rgba(7,29,47,.28);color:white;font:700 20px system-ui;backdrop-filter:blur(4px);display:grid;place-items:center;user-select:none}
+    .key:active,.key.pressed{background:rgba(255,207,112,.75);color:#173246}
+    .jump{width:68px;height:68px;margin-top:-10px}
+    .panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 48px));box-sizing:border-box;text-align:center;color:#f7f3df;padding:30px 28px 26px;border:1px solid rgba(255,255,255,.3);border-radius:8px;background:rgba(9,28,43,.92);box-shadow:0 20px 70px rgba(0,0,0,.45);backdrop-filter:blur(12px)}
+    .panel h1{margin:0;font-size:38px;letter-spacing:2px}.panel p{line-height:1.5;color:#c8d8df}.panel button{border:0;border-radius:4px;background:#f3bd63;color:#153041;padding:13px 22px;font:700 13px system-ui;letter-spacing:2px;cursor:pointer}.hidden{display:none!important}
+    @media(max-width:700px){.hud{inset:12px 12px auto}.brand{font-size:15px}.brand small{font-size:8px}.controls{bottom:12px}.key{width:48px;height:48px}.jump{width:58px;height:58px}.stats{font-size:11px}}
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div class="hud"><div class="brand">MYSTERY MOUNTAIN<small>THE SUMMIT TRIAL</small></div><div class="stats">ALTITUDE <b id="alt">0</b>m<br><span id="stars">◇ ◇ ◇</span></div></div>
+  <div class="controls"><div class="key" id="left">←</div><div class="key jump" id="jump">▲</div><div class="key" id="right">→</div></div>
+  <div class="panel" id="panel"><h1>Mystery Mountain</h1><p>Climb to the summit. Gather the three moon crystals and avoid the ghost winds.</p><button id="start">BEGIN ASCENT</button></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,dpr,game='intro',time=0,shake=0;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const keys={left:false,right:false,jump:false};
+const player={x:150,y:0,vx:0,vy:0,w:20,h:30,ground:false,crystals:0,trail:[]};
+const camera={y:0};
+let platforms=[],crystals=[],winds=[],goal={x:0,y:-2050};
+function rand(seed){let x=Math.sin(seed*91.713)*43758.5453;return x-Math.floor(x)}
+function build(){platforms=[];crystals=[];winds=[];
+  platforms.push({x:80,y:W<700?H-100:H-130,w:210,h:25,kind:'base'});
+  let y=W<700?H-180:H-210;
+  for(let i=0;i<31;i++){const span=W<700?85:125;let x=70+rand(i+3)*(W-Math.min(260,W*.35));x=Math.max(35,Math.min(W-145,x));let width=100+rand(i+9)*90;if(i%4===3)x=rand(i)*W*.6+20; platforms.push({x,y:y-i*82,w:width,h:16,kind:i%5===0?'snow':'rock'});if(i%7===2||i===30){crystals.push({x:x+width/2,y:y-i*82-24,taken:false,phase:i})}}
+  for(let i=3;i<29;i+=5)winds.push({y:H-250-i*82,x:rand(i)*W,t:rand(i)*6});
+  player.x=150;player.y=platforms[0].y-player.h;player.vx=player.vy=0;player.crystals=0;camera.y=0;
+}
+build();
+function bind(id,key){const el=document.getElementById(id);const on=e=>{e.prevent.preventDefault?.();keys[key]=true;el.classList.add('pressed')};const off=e=>{e.prevent?.();keys[key]=false;el.classList.remove('pressed')};el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off)}
+bind('left','left');bind('right','right');bind('jump','jump');
+addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if(['ArrowUp','w','W',' '].includes(e.key)){keys.jump=true;if(game==='intro'||game==='over'||game==='won')start()}});
+addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false;if(['ArrowUp','w','W',' '].includes(e.key))keys.jump=false});
+function start(){document.getElementById('panel').classList.add('hidden');game='play';build();time=0}
+document.getElementById('start').onclick=start;
+function finish(won){game=won?'won':'over';const p=document.getElementById('panel');p.querySelector('h1').textContent=won?'Summit Reached':'Lost to the Mountain';p.querySelector('p').textContent=won?'You found the forgotten moon gate. The Mystery Mountain remembers you.':"The mountain humbles every traveler. Try the ascent again.";p.querySelector('button').textContent=won?'CLIMB AGAIN':'TRY AGAIN';p.classList.remove('hidden')}
+function update(dt){if(game!=='play')return;dt=Math.min(dt,.032);time+=dt;
+ const acc=.75,drag=.82;if(keys.left)player.vx-=acc;if(keys.right)player.vx+=acc;player.vx*=drag;player.vx=Math.max(-5,Math.min(5,player.vx));
+ if(keys.jump&&player.ground){player.vy=-11;player.ground=false}player.vy+=.48;player.vy=Math.min(12,player.vy);player.x+=player.vx;player.y+=player.vy;
+ if(player.x<8){player.x=8;player.vx=0}if(player.x+player.w>W-8){player.x=W-8-player.w;player.vx=0}
+ player.ground=false;for(const p of platforms){if(player.vy>=0&&player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h-p.vy<=p.y+8){player.y=p.y-player.h;player.vy=0;player.ground=true}}
+ for(const c of crystals)if(!c.taken&&Math.hypot(player.x+10-c.x,player.y+15-c.y)<28){c.taken=true;player.crystals++;if(player.crystals===3){} }
+ for(const w of winds){let wx=(w.x+Math.sin(time*1.2+w.t)*110+W)%W;if(Math.abs(player.y-(w.y-camera.y))<130&&Math.abs(player.x-wx)<75&&game==='play'){player.vx+=(player.x<wx?-.55:.55);shake=5}}
+ if(player.y>H-camera.y+180)finish(false);
+ const sy=player.y-H*.38;camera.y+=((sy-camera.y)*.055);shake*=.8;
+ let height=Math.max(0,Math.round((-camera.y)/10));document.getElementById('alt').textContent=height;document.getElementById('stars').textContent=crystals.map(c=>c.taken?'✦':'◇').join(' ');
+ if(player.y<-1970&&player.crystals>=3)finish(true);
+}
+function mountain(x,base,amp,seed){ctx.beginPath();ctx.moveTo(0,base);for(let i=0;i<=W;i+=20){let y=base-amP(i,x,amp,seed);ctx.lineTo(i,y)}ctx.lineTo(W,H);ctx.closePath();return ctx}
+function amP(i,x,amp,seed){return amp*(.48+.52*Math.abs(Math.sin(i*.008+seed)))*.65+Math.sin(i*.025+seed)*22}
+function draw(){ctx.clearRect(0,0,W,H);const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#07192c');sky.addColorStop(.55,'#355d72');sky.addColorStop(1,'#d2a889');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ // stars
+ ctx.fillStyle='rgba(255,245,194,.7)';for(let i=0;i<45;i++){let x=(rand(i)*W+time*(rand(i+22)*.4))%W,y=rand(i+40)*H*.6;if(y<200+camera.y*.02)ctx.fillRect(x,y,rand(i)*1.7+.4,rand(i)*1.7+.4)}
+ ctx.save();ctx.translate((Math.random-.5)*shake,(Math.random-.5)*shake);
+ // distant mountains
+ ctx.fillStyle='#1b3d51';ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W;x+=30){ctx.lineTo(x,H-150-Math.sin(x*.009+.4)*80-Math.abs(Math.sin(x*.021))*70)}ctx.lineTo(W,H);ctx.fill();ctx.fillStyle='#4a6a75';ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W;x+=35){ctx.lineTo(x,H-90-Math.abs(Math.sin(x*.013+2))*100)}ctx.lineTo(W,H);ctx.fill();
+ ctx.translate(0,-camera.y);
+ // summit background
+ ctx.fillStyle='#3a5260';ctx.beginPath();ctx.moveTo(goal.x-220,goal.y+180);ctx.lineTo(goal.x+20,goal.y-30);ctx.lineTo(goal.x+260,goal.y+180);ctx.fill();ctx.fillStyle='#dce5dc';ctx.beginPath();ctx.moveTo(goal.x-220,goal.y+180);ctx.lineTo(goal.x+20,goal.y-30);ctx.lineTo(goal.x+75,goal.y+55);ctx.lineTo(goal.x+260,goal.y+180);ctx.fill();
+ // moon gate
+ ctx.strokeStyle='#b8ebee';ctx.lineWidth=7;ctx.beginPath();ctx.arc(goal.x+75,goal.y+55,55,Math.PI,0);ctx.stroke();ctx.fillStyle='rgba(184,235,238,.18)';ctx.beginPath();ctx.ellipse(goal.x+75,goal.y+55,55,70,0,0,Math.PI*2);ctx.fill();
+ // platforms
+ for(const p of platforms){ctx.fillStyle=p.kind==='snow'?'#d9e6df':'#5d6870';ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle=p.kind==='snow'?'#f1f4ea':'#79827c';ctx.fillRect(p.x,p.y,p.w,4);ctx.strokeStyle='rgba(20,35,40,.5)';ctx.beginPath();ctx.moveTo(p.x+10,p.y+p.h);ctx.lineTo(p.x+25,p.y+p.h+18);ctx.lineTo(p.x+40,p.y+p.h);ctx.stroke()}
+ // crystals
+ for(const c of crystals){if(c.taken)continue;let bob=Math.sin(time*2+c.phase)*5;ctx.save();ctx.translate(c.x,c.y+bob);ctx.rotate(time*.7+c.phase);ctx.shadowColor='#aef8ff';ctx.shadowBlur=18;ctx.fillStyle='#91dfe4';ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(9,0);ctx.lineTo(0,15);ctx.lineTo(-9,0);ctx.closePath();ctx.fill();ctx.restore()}
+ // winds
+ ctx.lineWidth=2;ctx.strokeStyle='rgba(210,235,238,.32)';for(const w of winds){let wx=(w.x+Math.sin(time*1.2+w.t)*110+W)%W;for(let k=-2;k<3;k++){ctx.beginPath();ctx.moveTo(wx-65+k*8,w.y+k*12);ctx.bezierCurveTo(wx-20,w.y-35+k*8,wx+20,w.y+35+k*8,wx+68,w.y+k*12);ctx.stroke()}}
+ // player
+ ctx.save();ctx.translate(player.x+10,player.y+15);if(player.vx<-.2)ctx.scale(-1,1);ctx.fillStyle='#f4d08a';ctx.fillRect(-7,-13,14,8);ctx.fillStyle='#d95d4c';ctx.fillRect(-9,-5,18,17);ctx.fillStyle='#263f4c';ctx.fillRect(-8,12,7,6);ctx.fillRect(2,12,7,6);ctx.fillStyle='#f1b98a';ctx.beginPath();ctx.arc(0,-10,6,0,7);ctx.fill();ctx.fillStyle='#263f4c';ctx.fillRect(-7,-15,14,4);ctx.restore();ctx.restore();
+ requestAnimationFrame(loop)}
+let last=performance.now();function loop(now){let dt=(now-last)/1000;last=now;update(dt);draw()}requestAnimationFrame(loop);
+</script>
+</body>
+</html>
