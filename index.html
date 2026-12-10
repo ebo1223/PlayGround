@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beyond the Horizon</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#081827;color:#f7f1dd;font-family:Georgia,'Times New Roman',serif}
+canvas{display:block;width:100%;height:100%}.ui{position:absolute;inset:0;pointer-events:none}.top{position:absolute;top:22px;left:28px;right:28px;display:flex;justify-content:space-between;align-items:flex-start;text-shadow:0 2px 12px #10243d}
+.title{font-size:14px;letter-spacing:.22em;text-transform:uppercase}.sub{font-size:12px;letter-spacing:.12em;opacity:.68;margin-top:6px}.stats{display:flex;gap:18px;font-size:13px;letter-spacing:.08em}.pill{border:1px solid rgba(255,255,255,.18);background:rgba(6,20,35,.32);border-radius:99px;padding:8px 12px;backdrop-filter:blur(6px)}
+#prompt{position:absolute;left:50%;bottom:45px;transform:translateX(-50%);text-align:center;font-size:14px;letter-spacing:.12em;opacity:0;transition:opacity .25s}.hint{position:absolute;left:28px;bottom:22px;font-size:11px;letter-spacing:.09em;opacity:.55}
+#intro,#ending{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(90deg,rgba(5,15,28,.74),rgba(5,15,28,.18),rgba(5,15,28,.74));pointer-events:auto;transition:opacity .5s}.card{max-width:540px;padding:30px}.card h1{font-size:clamp(42px,8vw,82px);font-weight:normal;margin:0 0 8px;letter-spacing:.05em}.card p{line-height:1.7;color:#dbe4df}.play{margin-top:22px;border:1px solid rgba(255,255,255,.55);border-radius:99px;background:rgba(255,255,255,.08);color:white;padding:12px 22px;font:14px Georgia;letter-spacing:.12em;cursor:pointer;pointer-events:auto}.play:hover{background:rgba(255,255,255,.18)}
+.hidden{opacity:0!important;pointer-events:none!important}.wind{position:absolute;right:28px;bottom:22px;font-size:11px;letter-spacing:.09em;opacity:.55;text-align:right}
+@media(max-width:700px){.hint{display:none}.top{top:14px;left:16px;right:16px}.stats{gap:6px}.pill{padding:7px 8px;font-size:11px}.title{font-size:12px}}
+</style></head>
+<body>
+<canvas id="c"></canvas>
+<div class="ui">
+ <div class="top"><div><div class="title">Beyond the Horizon</div><div class="sub" id="area">THE VERDANT EDGE</div></div><div class="stats"><div class="pill">✦ <span id="count">0</span>/5</div><div class="pill"><span id="distance">0</span>m</div></div></div>
+ <div id="prompt"></div><div class="hint">MOVE  A D / ← → &nbsp;&nbsp; JUMP  W / ↑ / SPACE &nbsp;&nbsp; GLIDE  HOLD JUMP</div><div class="wind">WEST WIND<br><span id="wind">steady</span></div>
+</div>
+<div id="intro"><div class="card"><h1>Beyond<br>the Horizon</h1><p>A small wanderer follows the old wind toward the light.<br>Gather the stars. Cross the broken world.</p><button class="play" id="start">BEGIN THE JOURNEY</button></div></div>
+<div id="ending" class="hidden"><div class="card"><h1>The Other<br>Horizon</h1><p id="endtext"></p><button class="play" id="again">WALK AGAIN</button></div></div>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowleft','arrowright'].includes(e.key.toLower())||[' ','arrowup','arrowleft','arrowright'].includes(e.key))e.prevent();});addEventListener('keyup',e=>keys[e.key.toLower]=false);
+// canvas world
+const worldW=4200,groundY=520;let cam=0,started=false,ended=false,won=false,time=0,glideHint=false;
+const player={x:120,y:430,vx:0,vy:0,r:15,on:false,gliding:false,face:1,respawnX:120,respawnY:430};
+const stars=[{x:650,y:300,t:false},{x:1260,y:250,t:false},{x:2050,y:220,t:false},{x:2920,y:300,t:false},{x:3740,y:260,t:false}];
+const checkpoints=[{x:980,y:groundY},{x:1780,y:groundY},{x:2580,y:groundY},{x:3380,y:groundY}];
+const platforms=[{x:0,y:520,w:760,h:300},{x:820,y:520,w:400,h:300},{x:1280,y:520,w:560,h:300},{x:1910,y:520,w:420,h:300},{x:2400,y:520,w:480,h:300},{x:2960,y:520,w:390,h:300},{x:3430,y:520,w:770,h:300},{x:520,y:390,w:170,h:18},{x:920,y:350,w:150,h:18},{x:1180,y:300,w:160,h:18},{x:1480,y:385,w:150,h:18},{x:1810,y:300,w:140,h:18},{x:2150,y:350,w:160,h:18},{x:2740,y:360,w:180,h:18},{x:3030,y:330,w:150,h:18},{x:3290,y:270,w:160,h:18},{x:3670,y:350,w:180,h:18}];
+const cull=(x,w=80)=>x+cam>-100&&x<cam+W+100;
+function reset(){player.x=player.respawnX;player.y=player.respawnY;player.vx=0;player.vy=0}
+function update(dt){if(!started||ended)return;time+=dt;const left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright,jump=keys.w||keys.arrowup||keys[' '];
+ if(left){player.vx-=1400*dt;player.face=-1}if(right){player.vx+=1400*dt;player.face=1}player.vx*=Math.pow(player.on?.78:.94,dt*60);player.vx=Math.max(-260,Math.min(260,player.vx));
+ player.gliding=!player.on&&jump&&player.vy>20;if(player.gliding){player.vy+=300*dt;player.vy=Math.min(player.vy,90)}else player.vy+=1050*dt;
+ if(jump&&!player.jumpHeld&&player.on){player.vy=-430;player.on=false}player.jumpHeld=jump;
+ player.x+=player.vx*dt;player.y+=player.vy*dt;if(player.x<20)player.x=20;if(player.x>worldW-40){won=true;finish()}
+ player.on=false;for(const p of platforms){if(player.x+p.r>p.x&&player.x-p.r<p.x+p.w&&player.y+p.r>=p.y&&player.y+p.r-p.vy*dt<=p.y+10&&player.vy>=0){player.y=p.y-player.r;player.vy=0;player.on=true}}
+ if(player.y>680)reset();
+ for(const s of stars)if(!s.t&&Math.hypot(player.x-s.x,player.y-s.y)<32){s.t=true;flash(1)}
+ for(let i=0;i<checkpoints.length;i++){let cp=checkpoints[i];if(Math.abs(player.x-cp.x)<45&&player.y>cp.y-100){player.respawnX=cp.x;player.respawnY=cp.y-40}}
+ cam+=(player.x-W*.38-cam)*Math.min(1,dt*3);cam=Math.max(0,Math.min(worldW-W,cam));
+ document.getElementById('count').textContent=stars.filter(s=>s.t).length;document.getElementById('distance').textContent=Math.floor(player.x/10);document.getElementById('area').textContent=player.x<900?'THE VERDANT EDGE':player.x<1800?'THE WINDLESS RUINS':player.x<2700?'THE FALLEN BRIDGE':'THE GOLDEN EXPANSE';
+ document.getElementById('wind').textContent=player.gliding?'caught':'steady';
+}
+let flashV=0;function flash(v){flashV=v}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function drawSky(){let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#87aebb');g.addColorStop(.48,'#c9c5a9');g.addColorStop(.72,'#d39e72');g.addColorStop(1,'#4b7080');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // sun
+ ctx.globalAlpha=.7;ctx.fillStyle='#ffe8ad';ctx.beginPath();ctx.arc(W*.78,H*.25,58,0,7);ctx.fill();ctx.globalAlpha=1;
+ // distant mesas
+ ctx.fillStyle='rgba(62,91,99,.38)';for(let i=-1;i<9;i++){let x=i*250-cam*.08%250;ctx.beginPath();ctx.moveTo(x,520);ctx.lineTo(x+80,365);ctx.lineTo(x+145,405);ctx.lineTo(x+230,520);ctx.fill()}ctx.fillStyle='rgba(42,78,86,.45)';for(let i=-1;i<11;i++){let x=i*180-cam*.18%180;ctx.beginPath();ctx.moveTo(x,540);ctx.lineTo(x+70,410);ctx.lineTo(x+120,430);ctx.lineTo(x+180,540);ctx.fill()}}
+function drawWorld(){ctx.save();ctx.translate(-cam,0);
+ // far ruins
+ ctx.fillStyle='rgba(210,200,151,.18)';for(let x=900;x<3500;x+=330){ctx.fillRect(x,300+(x%3)*25,12,220);ctx.fillRect(x-25,300+(x%3)*25,62,10)}
+ // platforms
+ for(const p of platforms){if(!cull(p.x,p.w))continue;if(p.y>=500){ctx.fillStyle='#3d4c3d';ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle='#78906a';ctx.fillRect(p.x,p.y,p.w,12);ctx.fillStyle='rgba(18,40,34,.25)';ctx.fillRect(p.x,p.y+12,p.w,18)}else{ctx.fillStyle='#6b7561';ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle='#9aa17d';ctx.fillRect(p.x,p.y,p.w,5)}}
+ // grass tufts
+ ctx.fillStyle='#81966d';for(let x=60;x<worldW;x+=95){let y=520;if(x>760&&x<820||x>1220&&x<1280||x>1840&&x<1910||x>2330&&x<2400||x>2870&&x<2960||x>3350&&x<3430)y=680;if(y<600){ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x-8,y-18,x-5,y-30);ctx.moveTo(x,y);ctx.quadraticCurveTo(x+8,y-16,x+12,y-26);ctx.fill()}}
+ // checkpoints
+ for(const cp of checkpoints){if(!cull(cp.x,100))continue;ctx.fillStyle='#b3a97a';ctx.fillRect(cp.x-3,cp.y-75,6,75);ctx.beginPath();ctx.moveTo(cp.x+3,cp.y-75);ctx.lineTo(cp.x+45,cp.y-58);ctx.lineTo(cp.x+3,cp.y-42);ctx.fill()}
+ // stars
+ for(const s of stars){if(s.t||!cull(s.x,50))continue;let y=s.y+Math.sin(time*2+s.x)*5;ctx.save();ctx.translate(s.x,y);ctx.rotate(time*.4);ctx.fillStyle='#ffe9a8';ctx.shadowColor='#fff1ae';ctx.shadowBlur=18;ctx.beginPath();for(let i=0;i<10;i++){let r=i%2?5:13,a=i*Math.PI/5-Math.PI/2;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore()}
+ // destination gate
+ if(cull(4080,200)){ctx.strokeStyle='rgba(255,236,178,.8)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(4080,410,110,Math.PI,0);ctx.stroke();ctx.fillStyle='rgba(255,221,154,.12)';ctx.beginPath();ctx.arc(4080,410,105,Math.PI,0);ctx.lineTo(4080,520);ctx.closePath();ctx.fill()}
+ // player
+ ctx.save();ctx.translate(player.x,player.y);ctx.scale(player.face,1);ctx.fillStyle='#263a45';ctx.beginPath();ctx.ellipse(0,3,13,17,0,0,7);ctx.fill();ctx.fillStyle='#e6a878';ctx.beginPath();ctx.arc(0,-14,9,0,7);ctx.fill();ctx.fillStyle='#d85f47';ctx.beginPath();ctx.moveTo(-12,-20);ctx.lineTo(-3,-35);ctx.lineTo(12,-19);ctx.closePath();ctx.fill();ctx.fillStyle='#263a45';ctx.fillRect(-10,15,7,14);ctx.fillRect(5,15,7,14);if(player.gliding){ctx.fillStyle='rgba(246,224,165,.8)';ctx.beginPath();ctx.moveTo(-8,-10);ctx.quadraticCurveTo(-45,-25,-60,-5);ctx.quadraticCurveTo(-32,8,-8,3);ctx.fill();ctx.beginPath();ctx.moveTo(8,-10);ctx.quadraticCurveTo(45,-25,60,-5);ctx.quadraticCurveTo(32,8,8,3);ctx.fill()}ctx.restore();ctx.restore();
+}
+function draw(){drawSky();drawWorld();if(flashV>0){ctx.fillStyle=`rgba(255,240,190,${flashV*.18})`;ctx.fillRect(0,0,W,H);flashV*=.9}}
+function finish(){if(ended)return;ended=true;setTimeout(()=>{const count=stars.filter(s=>s.t).length;document.getElementById('endtext').textContent=count===5?'Every star found. The horizon remembers your name.':'You reached the light with '+count+' of 5 stars. Some paths can wait.';document.getElementById('ending').classList.remove('hidden')},300)}
+function loop(t){let dt=Math.min(.033,(t-(loop.last||t))/1000);loop.last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+document.getElementById('start').onclick=()=>document.getElementById('intro').classList.add('hidden');document.getElementById('again').onclick=()=>location.reload();
+</script></body></html>
