@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Dragon's Journey</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='.82em' font-size='52'%3E🐉%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game" aria-label="Dragon's Journey game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="brand"><span>DRAGON'S</span><strong>JOURNEY</strong></div>
+    <div class="stats">
+      <div class="stat"><small>DISTANCE</small><b id="distance">0m</b></div>
+      <div class="stat gems"><small><span class="gem-icon"></span> SHARDS</small><b id="shards">0</b></div>
+      <div class="stat hearts"><small>HEARTS</small><b id="hearts">♥ ♥ ♥</b></div>
+    </div>
+  </div>
+
+  <div id="progress"><div id="progressFill"></div></div>
+
+  <div id="screen" class="screen">
+    <div class="title-mark">
+      <div class="sun"></div>
+      <div class="mountains"></div>
+    </div>
+    <h1><span>DRAGON'S</span><strong>JOURNEY</strong></h1>
+    <p id="subtitle">Soar beyond the shattered peaks</p>
+    <button id="startBtn"><span>BEGIN JOURNEY</span><b>→</b></button>
+    <div class="controls"><span>WASD / ARROWS</span><i></i><span>SPACE · DASH</span></div>
+  </div>
+
+  <div id="dashHint" class="hidden"><span>FIRE SURGE</span><div><i id="dashFill"></i></div></div>
+
+  <div id="toast"></div>
+
+  <div class="mobile-controls">
+    <button id="leftBtn" aria-label="Move left">‹</button>
+    <button id="rightBtn" aria-label="Move right">›</button>
+    <button id="dashBtn" aria-label="Dash">◆</button>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
