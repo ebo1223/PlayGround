@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>The Emerald City</title>
+  <style>
+    :root { color-scheme: dark; --emerald:#55ffad; --ink:#061510; }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#020806; font-family:Georgia,'Times New Roman',serif; }
+    canvas { display:block; width:100%; height:100%; }
+    #hud { position:absolute; inset:18px 22px auto 22px; display:flex; align-items:flex-start; justify-content:space-between; pointer-events:none; }
+    .brand { color:#dfffee; text-shadow:0 2px 14px #0a2e20; letter-spacing:.14em; text-transform:uppercase; font-size:12px; }
+    .brand b { display:block; margin-top:4px; color:#65ffb4; font-size:22px; letter-spacing:.08em; }
+    #quest { width:min(300px,38vw); padding:12px 14px 10px; border:1px solid rgba(106,255,181,.35); background:rgba(3,24,16,.82); backdrop-filter:blur(8px); border-radius:4px; color:#cce9d8; font-family:Arial,sans-serif; font-size:12px; line-height:1.5; }
+    #quest strong { color:#73ffc0; text-transform:uppercase; letter-spacing:.12em; }
+    #progress { height:3px; margin-top:8px; background:rgba(255,255,255,.12); }
+    #progress i { display:block; height:100%; width:0%; background:#66ffc0; box-shadow:0 0 10px #66ffc0; transition:.35s; }
+    #toast { position:absolute; left:50%; bottom:52px; transform:translate(-50%,20px); min-width:260px; text-align:center; color:#eafff3; font-family:Arial,sans-serif; font-size:13px; letter-spacing:.04em; opacity:0; transition:.35s; text-shadow:0 2px 8px #000; }
+    #toast.show { opacity:1; transform:translate(-50%,0); }
+    #dialogue { position:absolute; left:50%; bottom:28px; transform:translateX(-50%); width:min(680px,calc(100% - 40px)); display:none; padding:14px 18px; background:rgba(3,17,12,.94); border:1px solid rgba(130,255,194,.5); color:#dfffee; font-size:15px; line-height:1.5; box-shadow:0 12px 40px rgba(0,0,0,.55); }
+    #dialogue.show { display:block; }
+    #dialogue em { color:#70ffc1; font-family:Arial,sans-serif; font-style:normal; font-size:11px; letter-spacing:.14em; text-transform:uppercase; }
+    #start { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle at 50% 55%,rgba(20,91,62,.35),rgba(1,7,5,.96) 58%); }
+    #start.hidden { display:none; }
+    .card { width:min(560px,calc(100% - 36px)); padding:38px 42px 34px; text-align:center; border-top:1px solid rgba(117,255,190,.5); border-bottom:1px solid rgba(117,255,190,.5); background:linear-gradient(90deg,transparent,rgba(7,35,24,.78),transparent); }
+    .card h1 { margin:0; color:#defbea; font-weight:normal; font-size:clamp(42px,8vw,74px); line-height:.92; text-shadow:0 0 30px rgba(88,255,177,.25); }
+    .card h1 span { display:block; margin-top:10px; color:#68ffb7; font-size:.42em; letter-spacing:.28em; text-transform:uppercase; }
+    .card p { max-width:440px; margin:22px auto; color:#bdd8ca; font-family:Arial,sans-serif; font-size:14px; line-height:1.7; }
+    button { border:1px solid #78ffc2; background:#0b3c27; color:#e7fff2; min-width:180px; padding:13px 20px; cursor:pointer; font-family:Arial,sans-serif; letter-spacing:.16em; text-transform:uppercase; font-size:11px; }
+    button:hover { background:#168153; box-shadow:0 0 22px rgba(87,255,177,.25); }
+    #keys { position:absolute; right:22px; bottom:18px; color:rgba(220,255,238,.55); font:11px Arial,sans-serif; letter-spacing:.08em; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div class="brand">An Emerald Tale<b>The Emerald City</b></div>
+    <div id="quest"><strong>Current quest</strong><div id="questText">Find the Guardian of the Gates</div><div id="progress"><i id="bar"></i></div></div>
+  </div>
+  <div id="toast"></div>
+  <div id="dialogue"></div>
+  <div id="keys">WASD / ARROWS · E INTERACT</div>
+  <div id="start">
+    <div class="card">
+      <h1>The Emerald City<span>Beyond the green gates</span></h1>
+      <p>Three emerald keys are hidden in the old quarter. Find the palace guardian, speak with the keeper, and awaken the heart of the city.</p>
+      <button id="begin">Enter the City</button>
+    </div>
+  </div>
+<script>
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+let W,H,DPR; function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)} addEventListener('resize',resize);resize();
+const keys=new Set(); addEventListener('keydown',e=>{keys.add(e.key.toLower); if(e.key.toLower()==='e') interact()}); addEventListener('keyup',e=>keys.delete(e.key.toLower()));
+const world={w:2200,h:1400};
+const player={x:1100,y:1180,r:15,speed:210,dir:1};
+let camera={x:0,y:0},started=false,emeralds=0,dialogue=false,won=false,toastTimer;
+const buildings=[
+ {x:420,y:280,w:330,h:190,t:'HALL OF ORACLE'}, {x:1450,y:270,w:350,h:200,t:'SUN GLASSWORKS'},
+ {x:330,y:760,w:280,h:190,t:'THE GREENHOUSE'}, {x:1590,y:760,w:280,h:190,t:''},
+ {x:910,y:250,w:380,h:220,t:'PALACE COURT'}
+];
+const gems=[{x:610,y:560,got:false},{x:1720,y:590,got:false},{x:810,y:1040,got:false}];
+const npcs=[{x:1100,y:1080,name:'The Guardian',color:'#66ffc0',talk:'Three lights remain in the city. Bring them to the obelisk, and I will open the palace.'},
+ {x:740,y:625,name:'The Oracle',color:'#d1ffe8',talk:'The city remembers every traveler. Look for emerald light, but do not cross the fountain.'},
+ {x:1810,y:665,name:'Keeper Sera',color:'#ffd98a',talk:'The glasswork district is quiet tonight. Yet your way is open.'}];
+const obstacles=buildings.map(b=>({x:b.x,y:b.y,w:b.w,h:b.h})); obstacles.push({x:0,y:0,w:2200,h:55},{x:0,y:1345,w:2200,h:55},{x:0,y:0,w:55,h:1400},{x:2145,y:0,w:55,h:1400},{x:1000,y:850,w:200,h:300});
+function collides(x,y,r=player.r){for(const o of obstacles){if(x+r>o.x&&x-r<o.x+o.w&&y+r>o.y&&y-r<o.y+o.h)return true}return false}
+function toast(s){const el=document.getElementById('toast');el.textContent=s;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200)}
+function interact(){if(!started||won)return;for(const n of npcs){if(Math.hypot(player.x-n.x,player.y-n.y)<70){showDialogue(n.name,n.talk);return}} const d=Math.hypot(player.x-1100,player.y-680);if(d<75){if(emeralds===3)finish();else showDialogue('The Emerald Obelisk','The heart is dark. '+emeralds+' of 3 emerald keys have been found.')}}
+function showDialogue(name,text){const d=document.getElementById('dialogue');d.innerHTML=`<em>${name}</em><br>${text}`;d.classList.add('show');dialogue=true}
+function hideDialogue(){document.getElementById('dialogue').classList.remove('show');dialogue=false}
+function finish(){won=true;showDialogue('The Emerald City','The gates have awakened. Emerald light flows across the sleeping towers.');document.getElementById('questText').textContent='The Heart is restored';document.getElementById('bar').style.width='100%'}
+document.getElementById('begin').onclick=()=>{document.getElementById('start').classList.add('hidden');started=true;toast('Find the Guardian of the Gates');};
+function drawBuilding(b){ctx.fillStyle='#08251a';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle='rgba(119,255,190,.42)';ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.fillStyle='rgba(12,58,38,.8)';ctx.fillRect(b.x+12,b.y+12,b.w-24,b.h-24);ctx.fillStyle='rgba(94,205,150,.12)';for(let x=b.x+28;x<b.x+b.w-20;x+=48)ctx.fillRect(x,b.y+42,18,b.h-84);ctx.fillStyle='rgba(206,255,229,.5)';ctx.font='12px Arial';ctx.textAlign='center';ctx.fillText(b.t,b.x+b.w/2,b.y+b.h/2)}
+function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#07130f';ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate(-camera.x,-camera.y);
+  ctx.fillStyle='#102b20';ctx.fillRect(0,0,world.w,world.h);
+  // pavement grid
+  ctx.strokeStyle='rgba(131,217,169,.09)';ctx.lineWidth=1;for(let x=0;x<world.w;x+=100){ctx.beginPath();ctx.moveTo(x,55);ctx.lineTo(x,1345);ctx.stroke()}for(let y=55;y<world.h;y+=100){ctx.beginPath();ctx.moveTo(55,y);ctx.lineTo(2145,y);ctx.stroke()}
+  // broad roads
+  ctx.fillStyle='#18372a';ctx.fillRect(0,640,2200,200);ctx.fillRect(1000,55,200,1290);
+  ctx.strokeStyle='rgba(110,255,180,.12)';ctx.setLineDash([18,16]);ctx.beginPath();ctx.moveTo(55,740);ctx.lineTo(2145,740);ctx.moveTo(1100,55);ctx.lineTo(1100,1345);ctx.stroke();ctx.setLineDash([]);
+  // central fountain and obelisk
+  ctx.fillStyle='#071711';ctx.beginPath();ctx.arc(1100,740,80,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#52bd8b';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#1b5f43';ctx.beginPath();ctx.arc(1100,740,43,0,Math.PI*2);ctx.fill();ctx.fillStyle=won?'#94ffd0':'#123c2b';ctx.beginPath();ctx.moveTo(1100,650);ctx.lineTo(1125,740);ctx.lineTo(1100,830);ctx.lineTo(1075,740);ctx.closePath();ctx.fill();ctx.strokeStyle='#76dca7';ctx.stroke();
+  buildings.forEach(drawBuilding);
+  // palace at top
+  ctx.fillStyle='#0b3021';ctx.fillRect(910,250,380,220);ctx.fillStyle='#15583b';ctx.fillRect(960,205,280,265);ctx.fillStyle='#072216';ctx.fillRect(1080,315,40,150);ctx.strokeStyle='#79ddb0';ctx.lineWidth=2;ctx.strokeRect(960,205,280,265);
+  gems.forEach(g=>{if(!g.got){const pulse=1+Math.sin(performance.now()/180)*.12;ctx.save();ctx.translate(g.x,g.y);ctx.shadowBlur=24;ctx.shadowColor='#55ffad';ctx.fillStyle='#67ffc0';ctx.beginPath();ctx.moveTo(0,-15*pulse);ctx.lineTo(13*pulse,0);ctx.lineTo(0,18*pulse);ctx.lineTo(-13*pulse,0);ctx.closePath();ctx.fill();ctx.restore()}});
+  npcs.forEach(n=>{ctx.fillStyle=n.color;ctx.beginPath();ctx.arc(n.x,n.y,15,0,Math.PI*2);ctx.fill();ctx.fillStyle='#082016';ctx.beginPath();ctx.arc(n.x,n.y-8,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle=n.color;ctx.beginPath();ctx.moveTo(n.x,n.y+15);ctx.lineTo(n.x,n.y+28);ctx.stroke();ctx.fillStyle='rgba(225,255,239,.8)';ctx.font='11px Arial';ctx.textAlign='center';ctx.fillText(n.name,n.x,n.y-25)});
+  // player
+  ctx.save();ctx.translate(player.x,player.y);ctx.fillStyle='#dfeee5';ctx.beginPath();ctx.arc(0,-6,11,0,Math.PI*2);ctx.fill();ctx.fillStyle='#58c99a';ctx.beginPath();ctx.moveTo(-14,14);ctx.lineTo(14,14);ctx.lineTo(8,29);ctx.lineTo(-8,29);ctx.closePath();ctx.fill();ctx.fillStyle='#071711';ctx.fillRect(-14,13,28,5);ctx.restore();
+  ctx.restore();
+}
+function update(dt){if(!started||dialogue||won)return;let dx=0,dy=0;if(keys.has('w')||keys.has('arrowup'))dy--;if(keys.has('s')||keys.has('arrowdown'))dy++;if(keys.has('a')||keys.has('arrowleft'))dx--;if(keys.has('d')||keys.has('arrowright'))dx++;if(dx&&dy){dx*=.707;dy*=.707}if(dx!==0||dy!==0){if(dx)player.dir=dx>0?1:-1;const nx=player.x+dx*player.speed*dt,ny=player.y+dy*player.speed*dt;if(!collides(nx,player.y))player.x=nx;if(!collides(player.x,ny))player.y=ny}gems.forEach(g=>{if(!g.got&&Math.hypot(player.x-g.x,player.y-g.y)<32){g.got=true;emeralds++;document.getElementById('bar').style.width=(emeralds/3*100)+'%';document.getElementById('questText').textContent=emeralds===3?'Return to the Emerald Obelisk':'Recover the emerald keys · '+emeralds+'/3';toast('Emerald key found · '+emeralds+'/3')}});}
+let last=performance.now();function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;update(dt);camera.x+=(Math.max(0,Math.min(world.w-W,player.x-W/2))-camera.x)*.08;camera.y+=(Math.max(0,Math.min(world.h-H,player.y-H/2))-camera.y)*.08;draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+addEventListener('click',()=>{if(dialogue)hideDialogue()});
+</script>
+</body>
+</html>
