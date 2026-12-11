@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Explorer's Destiny</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23263229'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' fill='%23c7a45a'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">✦</span><div><strong>EXPLORER'S</strong><em>DESTINY</em></div></div>
+      <div class="day-counter"><span>EXPEDITION</span><b id="dayLabel">DAY 01</b></div>
+      <button class="icon-button" id="soundBtn" aria-label="Toggle sound">♪</button>
+    </header>
+
+    <section class="game-grid">
+      <aside class="panel status-panel">
+        <div class="section-label">VITALS</div>
+        <div class="vital"><span class="vital-icon heart">♥</span><div><div class="vital-head"><b>Health</b><span id="healthText">100 / 100</span></div><div class="bar"><i id="healthBar"></i></div></div></div>
+        <div class="vital"><span class="vital-icon energy">ϟ</span><div><div class="vital-head"><b>Energy</b><span id="energyText">10 / 10</span></div><div class="bar"><i id="energyBar"></i></div></div></div>
+
+        <div class="section-label inventory-label">FIELD KIT</div>
+        <div class="inventory">
+          <div class="item"><span class="item-icon">◈</span><div><b>Supplies</b><small id="suppliesText">8 rations</small></div></div>
+          <div class="item"><span class="item-icon">◆</span><div><b>Relics</b><small id="relicText">0 / 3</small></div></div>
+        </div>
+
+        <div class="section-label objective-label">DESTINATION</div>
+        <div class="objective">
+          <span class="compass">⌖</span>
+          <div><b>THE SUNKEN GATE</b><small id="distanceText">Unknown distance</small></div>
+        </div>
+        <button id="journalBtn" class="outline-button">EXPEDITION LOG</button>
+      </aside>
+
+      <section class="map-wrap">
+        <div class="map-header">
+          <div><span class="live-dot"></span><b>THE WHISPERING ISLES</b></div>
+          <span id="weatherText">WIND: EAST 12 KT</span>
+        </div>
+        <div id="map" class="map" aria-label="Explorer map"></div>
+        <div class="map-footer">
+          <div class="coordinates"><span>POSITION</span><b id="coordsText">E5 · N5</b></div>
+          <div class="legend"><span><i class="key explorer"></i>Explorer</span><span><i class="key relic"></i>Relic</span><span><i class="key danger"></i>Danger</span></div>
+        </div>
+      </section>
+
+      <aside class="panel event-panel">
+        <div class="section-label">FIELD REPORT</div>
+        <div id="eventCard" class="event-card">
+          <div class="event-icon" id="eventIcon">✦</div>
+          <h2 id="eventTitle">THE JOURNEY BEGINS</h2>
+          <p id="eventText">Chart a course across the isles. Search ruins for the three sigils, then find the Sunken Gate.</p>
+        </div>
+        <div class="section-label route-label">ROUTE ACTIONS</div>
+        <div class="actions">
+          <button id="exploreBtn" class="action primary"><span>⌖</span><div><b>EXPLORE</b><small>Reveal the unknown</small></div></button>
+          <button id="campBtn" class="action"><span>♨</span><div><b>CAMP</b><small>Restore energy</small></div></button>
+          <button id="useBtn" class="action"><span>◈</span><div><b>USE SUPPLY</b><small>Restore 25 health</small></div></button>
+        </div>
+      </aside>
+    </section>
+
+    <div class="mobile-controls">
+      <button data-dir="up">▲</button><div></div>
+      <button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button>
+    </div>
+  </main>
+
+  <div id="modal" class="modal hidden"><div class="modal-card"><button id="closeModal" class="close">×</button><div id="modalContent"></div></div></div>
+  <script src="script.js"></script>
+</body>
+</html>
