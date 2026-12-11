@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phantom Island</title>
+  <style>
+    :root { --ink:#eaf7ef; --cyan:#79e6d2; --gold:#ffd58a; --red:#ff7f74; }
+    * { box-sizing:border-box; }
+    body { margin:0; overflow:hidden; background:#07131c; color:var(--ink); font-family:Georgia,'Times New Roman',serif; }
+    canvas { display:block; width:100vw; height:100vh; }
+    #hud { position:fixed; inset:0; pointer-events:none; }
+    #title { position:absolute; left:34px; top:24px; letter-spacing:.18em; text-transform:uppercase; font-size:13px; text-shadow:0 2px 8px #061018; }
+    #title b { display:block; font-size:28px; letter-spacing:.06em; margin-top:2px; }
+    #status { position:absolute; right:34px; top:26px; display:flex; gap:18px; align-items:center; }
+    .meter { width:150px; }
+    .meter-label { display:flex; justify-content:space-between; font-family:Arial,sans-serif; font-size:10px; letter-spacing:.16em; text-transform:uppercase; opacity:.82; }
+    .track { height:5px; margin-top:7px; background:#ffffff22; border-radius:8px; overflow:hidden; }
+    #sanityFill { height:100%; width:100%; background:linear-gradient(90deg,#73ddc8,#d0ffe9); box-shadow:0 0 12px #74ddc8; transition:width .25s; }
+    #objective { position:absolute; left:34px; bottom:31px; max-width:360px; }
+    #objective small { display:block; font-family:Arial,sans-serif; letter-spacing:.2em; text-transform:uppercase; color:var(--gold); font-size:10px; margin-bottom:6px; }
+    #objective strong { font-size:16px; font-weight:normal; text-shadow:0 2px 10px #07131c; }
+    #counter { position:absolute; right:34px; bottom:29px; text-align:right; }
+    #counter span { font-size:30px; color:var(--gold); }
+    #counter small { display:block; margin-top:-2px; font-family:Arial,sans-serif; font-size:9px; letter-spacing:.18em; text-transform:uppercase; }
+    #prompt { position:absolute; left:50%; bottom:84px; transform:translateX(-50%); border:1px solid #bce9d488; background:#091820cc; backdrop-filter:blur(8px); padding:10px 16px; border-radius:4px; font-family:Arial,sans-serif; font-size:12px; letter-spacing:.06em; opacity:0; transition:opacity .2s; }
+    #prompt.show { opacity:1; }
+    #prompt kbd { display:inline-grid; place-items:center; min-width:21px; height:21px; margin-right:8px; border:1px solid #aaddcf; border-radius:3px; color:#bff5df; }
+    #start, #win { position:absolute; inset:0; display:grid; place-items:center; background:radial-gradient(circle at 50% 55%,#17374788,#061018ee 62%); pointer-events:auto; transition:opacity .5s; }
+    #start.hidden, #win.hidden { opacity:0; pointer-events:none; display:none; }
+    .card { width:min(540px,calc(100vw - 44px)); text-align:center; }
+    .eyebrow { color:var(--gold); font-family:Arial,sans-serif; font-size:10px; letter-spacing:.38em; text-transform:uppercase; }
+    h1 { margin:12px 0 8px; font-size:clamp(44px,7vw,74px); line-height:.9; letter-spacing:.06em; font-weight:normal; text-shadow:0 8px 30px #0009; }
+    .subtitle { color:#b9ccc5; font-style:italic; margin:16px auto 28px; }
+    button { pointer-events:auto; border:1px solid #91bcae; background:#10252a; color:#ecfff7; font-family:Arial,sans-serif; letter-spacing:.18em; text-transform:uppercase; font-size:11px; padding:13px 22px; cursor:pointer; box-shadow:0 8px 30px #0005; }
+    button:hover { background:#1b3b40; }
+    .controls { display:flex; justify-content:center; gap:24px; margin-top:22px; color:#91aaa1; font-family:Arial,sans-serif; font-size:10px; }
+    #damage { position:absolute; inset:0; box-shadow:inset 0 0 110px #bf3a35; opacity:0; transition:opacity .15s; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div id="title">The vanished isle<b>PHANTOM</b></div>
+    <div id="status"><div class="meter"><div class="meter-label"><span>Sanity</span><span id="sanityNum">100</span></div><div class="track"><div id="sanityFill"></div></div></div></div>
+    <div id="objective"><small>Current task</small><strong id="objectiveText">Search the shore for lost fragments</strong></div>
+    <div id="counter"><span id="count">0 / 5</span><small>Echoes reclaimed</small></div>
+    <div id="prompt"><kbd>E</kbd><span id="promptText">Recover echo</span></div>
+    <div id="damage"></div>
+  </div>
+  <div id="start">
+    <div class="card"><div class="eyebrow">A field journal from the Fog Sea</div><h1>PHANTOM<br>ISLAND</h1><p class="subtitle">Five voices remain among the ruins.<br>Some things in the mist will remember you.</p><button id="begin">Enter the island</button><div class="controls"><span>WASD / ARROWS — Move</span><span>E — Interact</span><span>SHIFT — Run</span></div></div>
+  </div>
+  <div id="win" class="hidden">
+    <div class="card"><div class="eyebrow">The last voice answers</div><h1>Dawn<br>Returns</h1><p class="subtitle">The island lets you remember the way home.</p><button id="again">Cross the threshold</button></div>
+  </div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,DPR,started=false,won=false,keys={},t=0,sanity=100,player={x:0,y:0,r:12,dir:0,step:0},nearest=null;
+const echoes=[[-240,-300],[260,-220],[360,120],[-330,180],[30,390]].map((p,i)=>({x:p[0],y:p[1],got:false,phase:i*.9}));
+const monsters=[{x:-520,y:-70,r:24,phase:0},{x:520,y:260,r:22,phase:2.4},{x:-80,y:-520,r:20,phase:4}];
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)} addEventListener('resize',resize);resize();
+function cam(){return{x:W/2-player.x,y:H/2-player.y}}
+function inWorld(x,y){return x*x+y*y<620*620}
+function loop(){requestAnimationFrame(loop);t+=.016;if(started&&!won)update();draw()}
+function update(){
+  let dx=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0),dy=(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0);
+  if(dx||dy){let l=Math.hypot(dx,dy);dx/=l;dy/=l;let speed=keys.Shift?2.65:1.75,nx=player.x+dx*speed,ny=player.y+dy*speed; if(nx*nx+ny*ny<575*575){player.x=nx;player.y=ny} player.dir=Math.atan2(dy,dx);player.step+=speed*.08}
+  let found=null,dist=40;for(const e of echoes){if(!e.got){let d=Math.hypot(player.x-e.x,player.y-e.y);if(d<dist){dist=d;found=e}}}nearest=found;
+  let prompt=document.getElementById('prompt');prompt.classList.toggle('show',!!found);prompt.querySelector('#promptText').textContent='Recover echo';
+  if(keys.e&&found){found.got=true;sanity=Math.min(100,sanity+18);keys.e=false;updateHUD()}
+  for(const m of monsters){let sp=.004+Math.sin(t+m.phase)*.0008,a=t*sp+m.phase;m.x=Math.cos(a)*470+Math.sin(t*.09+m.phase)*35;m.y=Math.sin(a*.83)*430+Math.cos(t*.07)*25;let d=Math.hypot(player.x-m.x,player.y-m.y);if(d<50){sanity-=.25;document.getElementById('damage').style.opacity=.4}else if(d<100)document.getElementById('damage').style.opacity=.08}
+  sanity-=.008; if(sanity<=0){sanity=100;player.x=0;player.y=0} updateHUD();
+  if(echoes.every(e=>e.got)){won=true;document.getElementById('win').classList.remove('hidden')}
+}
+function updateHUD(){document.getElementById('sanityFill').style.width=Math.max(0,sanity)+'%';document.getElementById('sanityNum').textContent=Math.ceil(sanity);document.getElementById('count').textContent=echoes.filter(e=>e.got).length+' / 5'}
+function worldCircle(x,y,r,fill,stroke){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
+function draw(){ctx.clearRect(0,0,W,H);let c=cam();ctx.fillStyle='#07151d';ctx.fillRect(0,0,W,H);
+  // moonlit sea and island
+  ctx.save();ctx.translate(c.x,c.y);ctx.beginPath();ctx.arc(0,0,610,0,Math.PI*2);ctx.fillStyle='#17393d';ctx.fill();ctx.strokeStyle='#77aaa277';ctx.lineWidth=2;ctx.stroke();
+  ctx.save();ctx.beginPath();ctx.arc(0,0,590,0,Math.PI*2);ctx.clip();ctx.globalAlpha=.12;ctx.strokeStyle='#b3ddd2';ctx.lineWidth=1;for(let i=-700;i<700;i+=38){ctx.beginPath();ctx.moveTo(-700,i);ctx.bezierCurveTo(-350,i+20,100,i-20,700,i+5);ctx.stroke()}ctx.restore();
+  // roads / paths
+  ctx.beginPath();ctx.moveTo(0,520);ctx.bezierCurveTo(-60,280,-80,80,30,-60);ctx.bezierCurveTo(100,-170,180,-260,230,-420);ctx.strokeStyle='#6e7d68';ctx.globalAlpha=.9;ctx.lineWidth=45;ctx.lineCap='round';ctx.stroke();ctx.strokeStyle='#9ba18a';ctx.globalAlpha=.25;ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1;
+  // ruins
+  for(let i=0;i<12;i++){let a=i/12*Math.PI*2,r=250+i%3*18,x=Math.cos(a)*r,y=Math.sin(a)*r*.82;ctx.save();ctx.translate(x,y);ctx.rotate(a+.6);ctx.fillStyle=i%2?'#5c6d68':'#657770';ctx.fillRect(-28,-18,56,36);ctx.fillStyle='#263f3d';ctx.fillRect(-18,-10,36,20);ctx.restore()}
+  // central shrine
+  ctx.fillStyle='#526963';ctx.fillRect(-75,-35,150,70);ctx.fillStyle='#263d3c';ctx.fillRect(-52,-20,104,40);ctx.fillStyle='#8fae9e';ctx.fillRect(-68,-44,136,9);ctx.fillStyle='#1b302f';ctx.fillRect(-58,-92,116,48);ctx.fillStyle='#6f8580';ctx.beginPath();ctx.moveTo(-70,-92);ctx.lineTo(0,-122);ctx.lineTo(70,-92);ctx.closePath();ctx.fill();
+  // trees
+  for(let i=0;i<34;i++){let a=i*2.399,r=80+(i*67)%370,x=Math.cos(a)*r,y=Math.sin(a)*r*.78;if(Math.abs(x)<95&&Math.abs(y)<120)continue;ctx.fillStyle='#172e2b';ctx.beginPath();ctx.moveTo(x,y-48);ctx.lineTo(x-30,y+18);ctx.lineTo(x+30,y+18);ctx.closePath();ctx.fill();ctx.fillStyle='#28453d';ctx.beginPath();ctx.moveTo(x,y-38);ctx.lineTo(x-21,y+10);ctx.lineTo(x+21,y+10);ctx.closePath();ctx.fill()}
+  // echoes
+  for(const e of echoes){if(e.got)continue;let pulse=.65+Math.sin(t*3+e.phase)*.2;ctx.save();ctx.globalAlpha=pulse;worldCircle(e.x,e.y,22,'#c8fff033','#d9fff9');ctx.globalCompositeOperation='lighter';worldCircle(e.x,e.y,6,'#fff8cf');ctx.restore()}
+  // monsters
+  for(const m of monsters){ctx.save();ctx.translate(m.x,m.y);ctx.globalAlpha=.72;ctx.beginPath();ctx.moveTo(-18,-24);ctx.quadraticCurveTo(-32,0,-18,28);ctx.quadraticCurveTo(0,38,18,28);ctx.quadraticCurveTo(32,0,18,-24);ctx.quadraticCurveTo(0,-38,-18,-24);ctx.fillStyle='#091016';ctx.fill();ctx.fillStyle='#ffb0a1';worldCircle(-7,-8,2,'#ffb0a1');worldCircle(7,-8,2,'#ffb0a1');ctx.restore()}
+  // player shadow + character
+  ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.dir);ctx.fillStyle='#07101888';ctx.beginPath();ctx.ellipse(-3,10,17,8,0,0,Math.PI*2);ctx.fill();ctx.rotate(-player.dir);ctx.fillStyle='#1d3033';ctx.beginPath();ctx.arc(0,2,12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d7b78a';ctx.beginPath();ctx.arc(0,-7,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#dcebd8';ctx.beginPath();ctx.moveTo(-14,9);ctx.lineTo(0,-18);ctx.lineTo(14,9);ctx.lineTo(10,24);ctx.lineTo(-10,24);ctx.closePath();ctx.fill();ctx.fillStyle='#8aab9d';ctx.fillRect(-10,20,20,5);ctx.restore();ctx.restore();
+  // vignette and fog
+  let g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.18,W/2,H/2,Math.max(W,H)*.72);g.addColorStop(.55,'transparent');g.addColorStop(1,'#02090dcc');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+}
+addEventListener('keydown',e=>{keys[e.key.length===1?e.key.toLowerCase():e.key]=true});addEventListener('keyup',e=>{keys[e.key.length===1?e.key.toLowerCase():e.key]=false});
+document.getElementById('begin').onclick=()=>{started=true;document.getElementById('start').classList.add('hidden')};document.getElementById('again').onclick=()=>location.reload();loop();
+</script>
+</body>
+</html>
