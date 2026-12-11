@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Adventure Beyond</title>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="brand"><span>ADVENTURE</span><b>BEYOND</b></div>
+  <div class="stats">
+    <div class="stat"><span>♥</span><div class="bar"><i id="hp"></i></div><em id="hptext">100</em></div>
+    <div class="stat gold"><span>◆</span><b id="coins">0</b></div>
+  </div>
+</div>
+<div id="quest"><small>EXPEDITION</small><strong id="questtitle">Find the lost compass</strong><p id="questtext">Explore the island</p></div>
+<div id="message"></div>
+<div id="start">
+  <div class="card">
+    <div class="eyebrow">THE LOST ISLE</div>
+    <h1>ADVENTURE<br/><i>BEYOND</i></h1>
+    <p>Follow the old trail, rescue the island spirits, and uncover the secrets beyond the mist.</p>
+    <button id="play">BEGIN ADVENTURE <span>›</span></button>
+  </div>
+  <div class="keys"><b>WASD</b> Move <b>SPACE</b> Attack <b>E</b> Interact</div>
+</div>
+<div id="touch"><button data-key="up">▲</button><button data-key="left">◀</button><button data-key="right">▶</button><button data-key="down">▼</button><button id="attack">⚔</button></div>
+<script src="game.js"></script>
+</body>
+</html>
