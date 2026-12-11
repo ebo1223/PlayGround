@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mystic Valley</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="gameShell">
+  <canvas id="game" width="960" height="540" aria-label="Mystic Valley game"></canvas>
+  <div id="hud">
+    <div class="brand"><span>✦</span><div><b>MYSTIC VALLEY</b><small id="areaName">Whispering Grove</small></div></div>
+    <div class="stats">
+      <div class="stat"><span class="icon sun">☀</span><b id="timeText">Day 1 · Dawn</b></div>
+      <div class="stat"><span class="icon essence">◆</span><b id="essenceText">0 / 12</b></div>
+      <div class="stat"><span class="icon leaf">♧</span><b id="seedText">3</b></div>
+    </div>
+  </div>
+  <div id="quest"><div class="questTitle">THE AWAKENING</div><div id="questText">Collect 12 moonlit wisps</div><div class="progress"><i id="questBar"></i></div></div>
+  <div id="toast"></div>
+  <div id="start">
+    <div class="startCard">
+      <div class="sigil">✦</div><p class="eyebrow">AN ENCHANTED ADVENTURE</p>
+      <h1>Mystic <em>Valley</em></h1>
+      <p class="intro">The valley sleeps beneath a fading moon.<br>Restore its magic before nightfall.</p>
+      <button id="play">Begin the Journey <span>→</span></button>
+      <div class="controls"><b>MOVE</b> WASD / ARROWS <i></i> <b>PLANT</b> E <i></i> <b>DASH</b> SHIFT</div>
+    </div>
+  </div>
+  <div id="win"><div class="startCard"><div class="sigil">✦</div><p class="eyebrow">THE VALLEY HAS AWAKENED</p><h1>Wild Magic <em>Restored</em></h1><p id="winText" class="intro"></p><button id="again">Explore Again <span>↻</span></button></div></div>
+  <div id="mobile"><button data-key="left">‹</button><button data-key="up">⌃</button><button data-key="down">⌄</button><button data-key="right">›</button><button id="mobileAction">✦</button></div>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
