@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230a0d12'/><text y='.82em' x='.12em' font-size='78' fill='%23d8a84a'>S</text></svg>">
+<title>Secret Passage</title>
+<style>
+  :root{--ink:#d9c98e;--gold:#d8a84a;--blood:#9d3431;--night:#090c12}
+  *{box-sizing:border-box} html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#07090d;color:#e8dfc4;font-family:Georgia,'Times New Roman',serif}
+  body{display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#18202a 0,#0a0d13 65%,#05070a 100%)}
+  #game{position:relative;width:min(100vw,calc(100vh * 16 / 10));aspect-ratio:16/10;max-height:100vh;background:#080b10;box-shadow:0 30px 100px #000;overflow:hidden}
+  canvas{display:block;width:100%;height:100%;image-rendering:auto}
+  #hud{position:absolute;inset:0 0 auto 0;height:78px;display:flex;align-items:flex-start;justify-content:space-between;padding:18px 24px;pointer-events:none;text-shadow:0 2px 4px #000}
+  .brand{font-size:19px;letter-spacing:.18em;text-transform:uppercase;color:#bda96d}.brand b{display:block;font-size:28px;letter-spacing:.08em;color:#efe4bd;line-height:1}
+  .status{display:flex;gap:22px;text-align:right}.stat{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:#9d967f}.stat strong{display:block;margin-top:3px;font-size:17px;color:#eee4c3}
+  #toast{position:absolute;left:50%;top:94px;transform:translate(-50%,-12px);padding:9px 16px;border:1px solid #806d43;border-radius:2px;background:rgba(8,10,14,.88);opacity:0;transition:.25s;letter-spacing:.08em;font-size:13px;pointer-events:none}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #overlay{position:absolute;inset:0;background:rgba(5,7,10,.82);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);transition:.25s}
+  #overlay.hidden{opacity:0;pointer-events:none}
+  .panel{text-align:center;width:min(560px,78%);border-top:1px solid #806d43;border-bottom:1px solid #806d43;padding:30px 28px 26px;background:linear-gradient(90deg,transparent,rgba(18,21,27,.96) 12%,rgba(18,21,27,.96) 88%,transparent)}
+  .eyebrow{font-size:12px;letter-spacing:.38em;text-transform:uppercase;color:#a49463;margin-bottom:7px}.panel h1{font-size:58px;line-height:.95;margin:0 0 14px;font-weight:normal;letter-spacing:.03em;color:#ede3bd}.panel p{color:#aaa48f;line-height:1.55;margin:8px auto 22px;max-width:430px}
+  button{font-family:inherit;border:1px solid #ad924f;background:linear-gradient(#c2a864,#88682f);color:#15120b;padding:12px 25px;font-size:13px;text-transform:uppercase;letter-spacing:.18em;cursor:pointer;box-shadow:0 7px 20px #0008}button:hover{filter:brightness(1.12)}
+  #controls{position:absolute;left:18px;bottom:16px;display:flex;gap:7px;opacity:.75}
+  .key{width:29px;height:29px;border:1px solid #5c5a50;background:#10141b;color:#bfb79b;display:grid;place-items:center;font-size:11px;border-radius:3px}.key.wide{width:52px;font-size:9px}
+  #touch{display:none;position:absolute;inset:auto 14px 14px 14px;justify-content:space-between;pointer-events:none}.dpad{width:138px;height:138px;display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);pointer-events:auto}.dpad button,.action{border:1px solid #777055;background:rgba(14,18,24,.82);color:#ddd1a6;border-radius:50%;font-size:18px;padding:0}.dpad button{border-radius:6px}.action{width:72px;height:72px;align-self:flex-end;pointer-events:auto;font-size:11px}
+  @media(max-width:700px),(pointer:coarse){#touch{display:flex}#controls{display:none}.brand{font-size:12px}.brand b{font-size:19px}#hud{padding:10px 12px}.status{gap:8px}.stat{font-size:9px}.stat strong{font-size:13px}.panel h1{font-size:38px}}
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="canvas" width="960" height="600"></canvas>
+  <div id="hud"><div class="brand">The Manor <b>Secret Passage</b></div><div class="status"><div class="stat">Chamber<strong id="level">I / V</strong></div><div class="stat">Find<strong id="objective">THE KEY</strong></div></div></div>
+  <div id="toast"></div>
+  <div id="overlay"><div class="panel"><div class="eyebrow" id="eye">A manor of hidden doors</div><h1 id="title">Secret Passage</h1><p id="desc">Find the brass key. Unlock the exit. Press <b>E</b> beside a marked wall to reveal a hidden passage — and keep clear of the watchmen.</p><button id="start">Enter the Manor</button></div></div>
+  <div id="controls"><div class="key">W</div><div class="key">A</div><div class="key">S</div><div class="key">D</div><div class="key wide">or arrows</div></div>
+  <div id="touch"><div class="dpad"><i></i><button data-dir="up">▲</button><i></i><button data-dir="left">◀</button><i></i><button data-dir="right">▶</button><i></i><button data-dir="down">▼</button><i></i></div><button class="action" id="touchAct">SEARCH</button></div>
+</div>
+<script>
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+const W=16,H=10,S=60,X0=0,Y0=60;
+const levels=[
+{map:["################","#P....#.......#","#.##..#.####..#","#....##......K#","#.####.##.###.#","#......##.....#","#.#.###...##.#","#.#.....H....##","#.......#E...G#","################"],g:[[14,8]],name:"I"},
+{map:["################","#P...#.....#..#","#.##.#.###.#K.#","#....#...#....#","###.###.#.####","#...#...#....#","#.H...###.##.#","#.#####....#.#","#G.........E##","################"],g:[[1,8]],name:"II"},
+{map:["################","#P....#.......#","#.###.#.#####.#","#K#...#.....#.#","#.#.###.###.#.#","#.#.....H...#.#","#.#########.#.#","#...........#.#","###.####.G.#.E#","################"],g:[[11,8]],name:"III"},
+{map:["################","#P..G#..K.....#","###..#.#####.##","#H...#.....#..#","#.###.#####.##","#...#.........#","#.#.#####.###.#","#.#.....G...#.#","#....#......E.#","################"],g:[[3,1],[10,8]],name:"IV"},
+{map:["################","#P...#....#...#","#.##H#K##.#.#G#","#..#....#.#.#.#","##.#.####.#...#","#..#......###.#","#.####.###....#","#....G...H..#.#","#..#####....E.#","################"],g:[[5,7],[14,2]],name:"V"}
+];
+let level=0, player={x:1,y:1,r:.28},key=false,won=false,paused=true,started=false, guards=[],hidden=new Set(),moveTime=0,trail=[];
+const romans=["I","II","III","IV","V"];
+function load(n){level=n;hidden=new Set();key=false;won=false;paused=false;guards=[];trail=[];const map=levels[n].map;for(let y=0;y<H;y++)for(let x=0;x<16;x++){let c=map[y][x];if(c==='P'){player={x,y,r:.28}} if(c==='G')guards.push({x,y,tx:x,ty:y,dir:1,speed:.018+level*.002,phase:0});}
+ document.getElementById('level').textContent=romans[n]+" / V";document.getElementById('objective').textContent="THE KEY";toast('Find the brass key');}
+function mapAt(x,y){if(x<0||y<0||x>=16||y>=H)return'#';return levels[level].map[y][x]}
+function isWall(x,y){const c=mapAt(x,y);return c==='#'||(c==='H'&&!hidden.has(x+','+y))}
+function posValid(x,y,r=.28){for(let dy=-r;dy<=r;dy+=r)for(let dx=-r;dx<=r;dx+=r){if(isWall(Math.floor(x+dx),Math.floor(y+dy)))return false}return true}
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key.toLowerKey?.()==='e')search();if(e.key.toLowerCase()==='e')search();if(e.key.toLowerCase()==='r')load(level);});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+function search(){if(paused)return;let found=false;for(let y=Math.floor(player.y)-1;y<=Math.floor(player.y)+1;y++)for(let x=Math.floor(player.x)-1;x<=Math.floor(player.x)+1;x++){if(mapAt(x,y)==='H'&&!hidden.has(x+','+y)){hidden.add(x+','+y);found=true;burst((x+.5)*60,(y+.5)*60+Y0,'#e6c970');}}
+ if(found)toast('A secret passage yields');else toast('The stone is silent');}
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),1800)}
+let particles=[];function burst(x,y,c){for(let i=0;i<18;i++){let a=Math.random()*Math.PI*2,s=20+Math.random()*70;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,c})}}
+function update(dt){if(paused)return;let dx=0,dy=0;if(keys.w||keys.arrowup)dy--;if(keys.s||keys.arrowdown)dy++;if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;if(dx&&dy){dx*=.707;dy*=.707}let sp=3.05*dt;if(posValid(player.x+dx*sp,player.y,player.r))player.x+=dx*sp;if(posValid(player.x,player.y+dy*sp,player.r))player.y+=dy*sp;
+ let tx=Math.floor(player.x),ty=Math.floor(player.y),c=mapAt(tx,ty);if(c==='K'&&!key){let arr=levels[level].map;arr[ty]=arr[ty].slice(0,tx)+'.'+arr[ty].slice(tx+1);key=true;document.getElementById('objective').textContent='THE EXIT';toast('Brass key acquired');burst(player.x*60+30,player.y*60+90,'#deb95a')}
+ if(c==='E'&&key)win();for(let g of guards){g.phase+=dt*g.speed*8;let gx=g.x+.5,gy=g.y+.5;let candidates=[[gx+g.dir*.8,gy],[gx-g.dir*.8,gy],[gx,gy+g.dir*.8],[gx,gy-g.dir*.8]];let next=candidates[g.phase%4|0];let nx=Math.round(g.x+g.dir),ny=g.y;if(!isWall(nx,ny)&&Math.abs(nx-g.x)<2.2)g.x+=g.dir*dt*.75;else g.dir*=-1;if(Math.abs(g.x-player.x)<.55&&Math.abs(g.y-player.y)<.55)lost();}
+ particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.l-=dt*1.4});particles=particles.filter(p=>p.l>0);
+}
+function win(){paused=true;setTimeout(()=>{if(level<4){document.getElementById('eye').textContent='The lock opens';document.getElementById('title').textContent='Chamber '+romans[level]+' Cleared';document.getElementById('desc').textContent='A deeper passage waits beyond the fading candlelight.';document.getElementById('start').textContent='Descend';document.getElementById('overlay').classList.remove('hidden');document.getElementById('start').onclick=()=>{document.getElementById('overlay').classList.add('hidden');load(level+1)}}else{document.getElementById('eye').textContent='The last lock falls';document.getElementById('title').textContent='You Escaped';document.getElementById('desc').textContent='The watchmen turn in their sleep. Dawn finds you beyond the manor walls.';document.getElementById('start').textContent='Play Again';document.getElementById('overlay').classList.remove('hidden');document.getElementById('start').onclick=()=>{document.getElementById('overlay').classList.add('hidden');load(0)}}},350)}
+function lost(){paused=true;document.getElementById('eye').textContent='Caught by a watchman';document.getElementById('title').textContent='The Passage Closes';document.getElementById('desc').textContent='A light catches your sleeve. Wait for the patrol to turn, then try once more.';document.getElementById('start').textContent='Try Again';document.getElementById('overlay').classList.remove('hidden');document.getElementById('start').onclick=()=>{document.getElementById('overlay').classList.add('hidden');load(level)}}
+function draw(){ctx.clearRect(0,0,960,600);let bg=ctx.createLinearGradient(0,0,960,600);bg.addColorStop(0,'#171d24');bg.addColorStop(1,'#090c11');ctx.fillStyle=bg;ctx.fillRect(0,0,960,600);
+ // stone floor
+ ctx.fillStyle='#11151a';ctx.fillRect(0,Y0,960,540);for(let y=0;y<H;y++)for(let x=0;x<16;x++){let px=x*S,py=Y0+y*S;let c=(x+y)%2?'#171b20':'#15191e';ctx.fillStyle=c;ctx.fillRect(px,py,S,S);ctx.strokeStyle='rgba(80,82,73,.08)';ctx.strokeRect(px+.5,py+.5,S-1,S-1)}
+ const map=levels[level].map;for(let y=0;y<H;y++)for(let x=0;x<16;x++){let c=map[y][x],px=x*S,py=Y0+y*S;if(c==='#'){let wall=ctx.createLinearGradient(px,py,px,py+S);wall.addColorStop(0,'#30343a');wall.addColorStop(.12,'#24282d');wall.addColorStop(1,'#17191d');ctx.fillStyle=wall;ctx.fillRect(px+2,py+2,S-4,S-4);ctx.fillStyle='#41444a';ctx.fillRect(px+5,py+5,S-10,5);ctx.strokeStyle='#0a0c0f';ctx.strokeRect(px+3,py+3,S-6,S-6)}else if(c==='H'){ctx.fillStyle=hidden.has(x+','+y)?'#17191d':'#252730';ctx.fillRect(px+3,py+3,S-6,S-6);ctx.strokeStyle=hidden.has(x+','+y)?'#64604b':'#3d4147';ctx.strokeRect(px+7,py+7,S-14,S-14);if(!hidden.has(x+','+y)){ctx.beginPath();ctx.moveTo(px+18,py+44);ctx.lineTo(px+30,py+24);ctx.lineTo(px+43,py+41);ctx.strokeStyle='#756c4e';ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=1}}}
+ // key and exit
+ for(let y=0;y<H;y++)for(let x=0;x<16;x++){let c=map[y][x],px=x*S+S/2,py=Y0+y*S+S/2;if(c==='K'&&!key){ctx.save();ctx.translate(px,py);ctx.rotate(-.5);ctx.strokeStyle='#e1b958';ctx.lineWidth=5;ctx.beginPath();ctx.arc(-8,0,9,0,Math.PI*2);ctx.moveTo(2,0);ctx.lineTo(18,0);ctx.moveTo(12,0);ctx.lineTo(12,8);ctx.moveTo(18,0);ctx.lineTo(18,6);ctx.stroke();ctx.restore()}if(c==='E'){ctx.fillStyle=key?'#8b7442':'#3a3430';ctx.fillRect(px-19,py-27,38,54);ctx.strokeStyle=key?'#d9bb6c':'#686052';ctx.lineWidth=3;ctx.strokeRect(px-19,py-27,38,54);ctx.fillStyle=key?'#15130e':'#15120f';ctx.beginPath();ctx.arc(px+10,py,3,0,7);ctx.fill()}}
+ // light cone
+ let pg=ctx.createRadialGradient(player.x*S+30,player.y*S+90,25,player.x*S+30,player.y*S+90,190);pg.addColorStop(0,'rgba(226,201,132,.16)');pg.addColorStop(.55,'rgba(201,174,110,.035)');pg.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=pg;ctx.fillRect(0,Y0,960,540);
+ // player
+ let px=player.x*S+30,py=player.y*S+90;ctx.fillStyle='#08090a';ctx.beginPath();ctx.ellipse(px,py+18,16,7,0,0,7);ctx.fill();ctx.fillStyle='#d1c7a5';ctx.beginPath();ctx.arc(px,py-8,9,0,7);ctx.fill();ctx.fillStyle='#3a4b52';ctx.fillRect(px-12,py,24,25);ctx.fillStyle='#9c7d43';ctx.fillRect(px-15,py+4,30,7);
+ // guards
+ for(let g of guards){let gx=g.x*S+30,gy=g.y*S+90;ctx.fillStyle='#090a0c';ctx.beginPath();ctx.ellipse(gx,gy+19,17,7,0,0,7);ctx.fill();ctx.fillStyle='#713a35';ctx.beginPath();ctx.arc(gx,gy-9,10,0,7);ctx.fill();ctx.fillStyle='#b6ad94';ctx.beginPath();ctx.arc(gx,gy-12,7,Math.PI,0);ctx.fill();ctx.fillStyle='#4d2524';ctx.fillRect(gx-13,gy,26,25);ctx.strokeStyle='#a89157';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(gx+15,gy+2);ctx.lineTo(gx+15,gy-22);ctx.stroke()}
+ for(let p of particles){ctx.globalAlpha=p.l;ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,3,3)}ctx.globalAlpha=1;
+ // vignette
+ let vg=ctx.createRadialGradient(480,360,180,480,360,560);vg.addColorStop(.5,'transparent');vg.addColorStop(1,'rgba(0,0,0,.58)');ctx.fillStyle=vg;ctx.fillRect(0,0,960,600);
+}
+let last=performance.now();function loop(t){let dt=Math.min((t-last)/1000,.033);last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+document.getElementById('start').onclick=()=>{document.getElementById('overlay').classList.add('hidden');started=true;load(0)};
+load(0);paused=true;
+const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};document.querySelectorAll('[data-dir]').forEach(b=>b.addPointerCapture?.(1));document.querySelectorAll('[data-dir]').forEach(b=>{let dir=b.dataset.dir;let hold=false;b.onpointerdown=e=>{e.prevent();hold=true;keys[dir==='up'?'arrowup':dir==='down'?'arrowdown':dir==='left'?'arrowleft':'arrowright']=true};b.onpointerup=b.onpointerleave=()=>{hold=false;keys[dir==='up'?'arrowup':dir==='down'?'arrowdown':dir==='left'?'arrowleft':'arrowright']=false}});document.getElementById('touchAct').onpointerdown=e=>{e.preventDefault();search()};
+</script>
+</body>
+</html>
