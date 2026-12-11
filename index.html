@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lost in Time</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08111d;font-family:Georgia,'Times New Roman',serif;color:#f5edd5}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto}
+#hud{position:absolute;z-index:3;inset:0;pointer-events:none;padding:22px 28px}
+.top{display:flex;justify-content:space-between;align-items:flex-start}.brand{font-size:14px;letter-spacing:.32em;text-transform:uppercase;color:#e8c98a;text-shadow:0 2px 12px #000}.brand b{display:block;font-size:25px;letter-spacing:.12em;margin-bottom:3px;color:#fff7d9}
+.panel{min-width:245px;padding:12px 15px;background:rgba(7,18,30,.68);border:1px solid rgba(239,210,146,.32);border-radius:3px;backdrop-filter:blur(6px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.label{font-family:Arial,sans-serif;font-size:9px;letter-spacing:.22em;color:#aeb4aa;text-transform:uppercase}.year{font-size:24px;color:#f2d58a;margin:2px 0 6px}.route{display:flex;gap:5px}.chip{height:5px;flex:1;background:#334451}.chip.on{background:#dfbd66;box-shadow:0 0 10px #dfbd66}
+#objective{position:absolute;bottom:26px;left:28px;max-width:420px;padding:13px 16px;border-left:2px solid #ddb967;background:linear-gradient(90deg,rgba(5,15,25,.82),rgba(5,15,25,.15));font-size:16px;line-height:1.35;text-shadow:0 2px 5px #000}
+#objective small{display:block;font-family:Arial,sans-serif;font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:#dabd78;margin-bottom:4px}
+#controls{position:absolute;right:28px;bottom:26px;text-align:right;font-family:Arial,sans-serif;font-size:9px;letter-spacing:.12em;color:#b9c1ba;text-shadow:0 2px 5px #000}.key{display:inline-grid;place-items:center;width:26px;height:26px;margin-left:3px;border:1px solid rgba(229,209,157,.55);border-radius:3px;background:rgba(7,18,30,.72);color:#eadba7;font-size:11px}
+#toast{position:absolute;z-index:5;left:50%;top:22%;transform:translate(-50%,-20px);padding:12px 20px;border:1px solid #d7b96c;background:rgba(8,20,31,.92);color:#fff2c2;letter-spacing:.08em;opacity:0;transition:.35s;text-align:center}.toast-show{opacity:1!important;transform:translate(-50%,0)!important}
+#start{position:absolute;z-index:10;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 44%,rgba(30,62,76,.38),rgba(4,10,18,.92) 62%,#03070c);transition:.8s}.hide{opacity:0!important;pointer-events:none!important}
+#start .card{text-align:center;width:min(640px,86vw)}.eyebrow{font-family:Arial,sans-serif;font-size:10px;letter-spacing:.48em;text-transform:uppercase;color:#b7c7c1}.title{font-size:clamp(52px,8vw,96px);letter-spacing:.06em;margin:12px 0 3px;text-shadow:0 8px 35px #000;color:#f7efcf}.sub{font-style:italic;color:#d1caa9;font-size:17px;margin-bottom:34px}.play{pointer-events:auto;border:1px solid #d3b773;background:rgba(177,146,79,.12);color:#f6edc8;padding:14px 34px;font-family:Arial,sans-serif;font-size:11px;letter-spacing:.28em;text-transform:uppercase;cursor:pointer}.play:hover{background:rgba(211,183,115,.22)}
+#start .hint{margin-top:22px;font-family:Arial,sans-serif;font-size:9px;color:#81909a;letter-spacing:.12em}
+</style></head>
+<body>
+<canvas id="game"></canvas>
+<div id="start"><div class="card"><div class="eyebrow">A temporal adventure</div><div class="title">LOST IN TIME</div><div class="sub">Find the fragments. Mend the broken century.</div><button class="play" id="play">Begin Journey</button><div class="hint">MOVE WITH A / D OR ← / → &nbsp;•&nbsp; JUMP WITH W / SPACE</div></div></div>
+<div id="hud"><div class="top"><div class="brand"><b>LOST IN TIME</b> temporal atlas</div><div class="panel"><div class="label">Current era</div><div class="year" id="year">1892 · The Ironworks</div><div class="route"><i class="chip on"></i><i class="chip" id="c2"></i><i class="chip" id="c3"></i><i class="chip" id="c4"></i></div></div></div><div id="objective"><small>Current objective</small><span id="quest">Recover the first clockwork fragment</span></div><div id="controls"><span class="key">A</span><span class="key">D</span> MOVE &nbsp; <span class="key">W</span> JUMP &nbsp; <span class="key">E</span> SHIFT TIME</div></div>
+<div id="toast"></div>
+<script>
+const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),toast=document.querySelector('#toast');
+let W,H,started=false,paused=true,era=0,shiftCD=0,shake=0;const keys={};
+const eras=[{name:'1892 · The Ironworks',sky:['#102534','#786044'],ground:'#1c2626',accent:'#dfa856',quest:'Recover the first clockwork fragment'},{name:'1946 · The Last Signal',sky:['#172235','#5b6875'],ground:'#242932',accent:'#9bc7ca',quest:'Restore the broken radio beacon'},{name:'1987 · Neon Horizon',sky:['#17152d','#925667'],ground:'#252536',accent:'#ed70a5',quest:'Find the lost memory core'},{name:'2071 · Garden Beyond',sky:['#102a38','#688d72'],ground:'#1c332e',accent:'#9ad49b',quest:'Open the Chronal Gate'}];
+const player={x:120,y:0,vx:0,vy:0,w:25,h:44,on:false,face:1};
+let particles=[],shards=[],platforms=[],enemies=[],gate={x:0,active:false},camera=0,fragment=false,radio=false,core=false,gateOpen=false;
+function resize(){W=canvas.width=innerWidth;H=canvas.height=innerHeight}addEventListener('resize',resize);resize();
+function groundY(){return H*.78}function basePlatforms(){return [{x:-100,y:groundY(),w:2200,h:260},{x:390,y:groundY()-95,w:180,h:18},{x:700,y:groundY()-170,w:150,h:18},{x:980,y:groundY()-100,w:170,h:18},{x:1320,y:groundY()-210,w:170,h:18},{x:1580,y:groundY()-120,w:210,h:18}]}
+function resetWorld(){platforms=basePlatforms();shards=[];enemies=[];gate={x:1780,active:era===3};for(let i=0;i<1;i++){};if(era===0)shards=[{x:760,y:groundY()-205,r:12,taken:false}];if(era===1)shards=[{x:760,y:groundY()-205,r:12,taken:false}];if(era===2)shards=[{x:760,y:groundY()-205,r:12,taken:false}];if(era===3)shards=[{x:760,y:groundY()-205,r:12,taken:false}];player.x=Math.min(player.x,150);player.y=groundY()-player.h;player.vx=player.vy=0}
+resetWorld();
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='e'&&started&&shiftCD<=0)shiftTime();if((e.key===' '||e.key.toLowerCase()==='w')&&player.on)player.vy=-13});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelector('#play').onclick=()=>{started=true;paused=false;document.querySelector('#start').classList.add('hide');showToast('The clock wakes. Follow the brass light.')};
+if(location.search.includes('play=1')){started=true;paused=false;document.querySelector('#start').classList.add('hide');showToast('The clock wakes. Follow the brass light.')};
+function shiftTime(){if(shards.length&& !shards[0].taken){showToast('A fragment is still lost in this era');return}era=(era+1)%4;shiftCD=90;document.querySelector('#year').textContent=eras[era].name;document.querySelector('#quest').textContent=eras[era].quest;for(let i=0;i<4;i++)document.querySelectorAll('.chip')[i].classList.toggle('on',i<=era);resetWorld();showToast(era===3?'The final era is open':'Temporal rift entered');}
+function showToast(s){toast.textContent=s;toast.className='toast-show';clearTimeout(showToast.t);showToast.t=setTimeout(()=>toast.className='',2200)}
+function update(){if(paused)return;if(shiftCD>0)shiftCD--;let left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright;if(left){player.vx-=.7;player.face=-1}if(right){player.vx+=.7;player.face=1}player.vx*=.78;player.vx=Math.max(-7,Math.min(7,player.vx));player.vy+=.62;player.x+=player.vx;player.y+=player.vy;player.on=false;
+for(const p of platforms){if(player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h-p.vy<=p.y+12&&player.vy>=0){player.y=p.y-player.h;player.vy=0;player.on=true}}
+player.x=Math.max(20,Math.min(1850,player.x));if(player.y>H+100){player.x=120;player.y=groundY()-50;player.vy=0;shake=8}
+for(const s of shards){if(!s.taken&&Math.hypot(player.x+12-s.x,player.y+22-s.y)<38){s.taken=true;shiftCD=30;for(let i=0;i<24;i++)particles.push({x:s.x,y:s.y,vx:(Math.random()-5)*4,vy:(Math.random()-8)*4,l:50,c:eras[era].accent});showToast('Fragment recovered — press E to shift time')}}
+if(gate.active&&player.x>gate.x-50){gateOpen=true;paused=true;setTimeout(()=>{document.querySelector('#objective').innerHTML='<small>Journey complete</small>The timeline is restored.';toast.innerHTML='TEMPORAL STABILITY RESTORED';toast.className='toast-show'},100)}
+camera+=(player.x-W*.38-camera)*.08;if(shake>0){shake*=.85;if(shake<.2)shake=0}for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.08;p.l--;if(p.l<=0)particles.splice(i,1)}}
+function poly(points,fill){ctx.fillStyle=fill;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill}
+function draw(){ctx.save();ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);const e=eras[era],gr=ctx.createLinearGradient(0,0,0,H);gr.addColorStop(0,e.sky[0]);gr.addColorStop(1,e.sky[1]);ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+// distant sky
+ctx.globalAlpha=.16;ctx.fillStyle='#e8dcc1';for(let i=0;i<60;i++){let x=((i*137-camera*.08)% (W+300))-100,y=40+(i*67)%Math.max(180,H*.32);ctx.fillRect(x,y,i%7===0?2:1,i%7===0?2:1)}ctx.globalAlpha=1;
+ctx.save();ctx.translate(-camera*.25,0);drawWorldBack();ctx.restore();ctx.save();ctx.translate(-camera,0);drawWorld();ctx.restore();ctx.restore();}
+function drawWorldBack(){if(era===0){for(let i=-1;i<8;i++){let x=i*310+100;ctx.fillStyle='rgba(8,14,18,.38)';ctx.fillRect(x,groundY()-300,160,300);ctx.fillRect(x+30,groundY()-420,24,120);ctx.fillRect(x+100,groundY()-360,18,60)}}else if(era===1){for(let i=-1;i<8;i++){let x=i*350+80;ctx.fillStyle='rgba(7,12,23,.42)';ctx.fillRect(x,groundY()-250,210,250);ctx.fillStyle='rgba(160,190,198,.18)';for(let y=groundY()-220;y<groundY()-30;y+=38)ctx.fillRect(x+20,y,12,18)}}else if(era===2){ctx.fillStyle='rgba(14,11,35,.5)';for(let i=-1;i<10;i++){let x=i*220+30,h=160+(i%3)*100;ctx.fillRect(x,groundY()-h,140,h);ctx.fillStyle=i%2?'#ed70a5':'#65cbd4';ctx.fillRect(x+18,groundY()-h+25,7,7);ctx.fillRect(x+48,groundY()-h+55,7,7);ctx.fillStyle='rgba(14,11,35,.5)'}}else{for(let i=-1;i<10;i++){let x=i*260;ctx.fillStyle='rgba(4,20,27,.38)';ctx.beginPath();ctx.ellipse(x+100,groundY()-60,190,70,0,Math.PI,0);ctx.fill();ctx.fillStyle='rgba(121,189,139,.16)';ctx.fillRect(x+95,groundY()-220,8,160)}}}
+function drawWorld(){const e=eras[era];
+// terrain
+ctx.fillStyle=e.ground;ctx.fillRect(-300,groundY(),2500,H-groundY());ctx.fillStyle=e.accent;ctx.globalAlpha=.28;ctx.fillRect(-300,groundY(),2500,3);ctx.globalAlpha=1;
+// platforms
+for(const p of platforms){if(p.h>30){ctx.fillStyle='#111918';ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle=e.accent;ctx.globalAlpha=.35;ctx.fillRect(p.x,p.y,p.w,3);ctx.globalAlpha=1}else{ctx.fillStyle='#202a29';ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle=e.accent;ctx.fillRect(p.x,p.y,p.w,3);ctx.strokeStyle='rgba(240,220,170,.18)';ctx.strokeRect(p.x,p.y,p.w,p.h)}}
+// era props
+if(era===0){drawGear(280,groundY()-220,.9);drawGear(1420,groundY()-300,1.25);for(let x=1120;x<1500;x+=110){ctx.fillStyle='#101817';ctx.fillRect(x,groundY()-250,12,250)}}
+if(era===1){ctx.fillStyle='#151927';ctx.fillRect(280,groundY()-280,120,280);ctx.fillStyle='#8599a0';ctx.fillRect(300,groundY()-240,80,95);ctx.fillStyle='#1a2a30';ctx.fillRect(312,groundY()-228,56,70);ctx.strokeStyle='#9dc7c9';ctx.beginPath();ctx.arc(340,groundY()-193,26,0,Math.PI*2);ctx.stroke()}
+if(era===2){ctx.fillStyle='#3d2144';ctx.fillRect(280,groundY()-300,140,300);ctx.fillStyle='#ed70a5';ctx.fillRect(300,groundY()-260,100,4);ctx.fillStyle='#61c7d6';ctx.fillRect(300,groundY()-225,65,4)}
+if(era===3){for(let i=0;i<8;i++){let x=230+i*190;ctx.strokeStyle='rgba(149,210,155,.45)';ctx.beginPath();ctx.moveTo(x,groundY());ctx.quadraticCurveTo(x-30,groundY()-170,x+20,groundY()-240);ctx.stroke()}}
+// shard
+for(const s of shards)if(!s.taken){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(performance.now()/900);ctx.shadowColor=e.accent;ctx.shadowBlur=28;ctx.fillStyle=e.accent;ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(11,-2);ctx.lineTo(4,16);ctx.lineTo(-9,6);ctx.closePath();ctx.fill();ctx.restore()}
+// gate
+if(gate.active){let gx=gate.x,gy=groundY()-180;ctx.fillStyle='#102028';ctx.fillRect(gx-64,gy-10,128,190);ctx.fillStyle='rgba(133,210,172,.12)';ctx.fillRect(gx-48,gy+8,96,172);ctx.strokeStyle='#92d0aa';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(gx,gy+92,48,92,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='rgba(194,234,194,.35)';ctx.lineWidth=1;for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(gx,gy+92,20+i*8,0,Math.PI*2);ctx.stroke()}}
+// particles
+for(const p of particles){ctx.globalAlpha=Math.min(1,p.l/30);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,3,3)}ctx.globalAlpha=1;
+// player
+ctx.save();ctx.translate(player.x+player.w/2,player.y+player.h/2);ctx.scale(player.face,1);ctx.fillStyle='#20272a';ctx.beginPath();ctx.moveTo(-10,-20);ctx.lineTo(8,-20);ctx.lineTo(12,18);ctx.lineTo(2,22);ctx.lineTo(-8,18);ctx.closePath();ctx.fill();ctx.fillStyle='#d2b995';ctx.fillRect(-8,-19,16,7);ctx.fillStyle='#292e30';ctx.fillRect(-11,0,22,21);ctx.fillStyle='#d8c8a0';ctx.fillRect(-8,-12,16,5);ctx.fillStyle=e.accent;ctx.fillRect(-3,-10,6,3);ctx.restore();}
+function drawGear(x,y,s){ctx.save();ctx.translate(x,y);ctx.rotate(performance.now()/5000);ctx.fillStyle='#9a7a48';ctx.strokeStyle='#2a2420';ctx.lineWidth=5;ctx.beginPath();for(let i=0;i<24;i++){let a=i*Math.PI/12,r=i%2?18:29;r*=s;let px=Math.cos(a)*r,py=Math.sin(a)*r;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(0,0,10*s,0,Math.PI*2);ctx.fillStyle='#241d18';ctx.fill();ctx.restore()}
+function loop(){update();draw();requestAnimationFrame(loop)}loop();
+</script></body></html>
