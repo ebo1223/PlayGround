@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Temple of Secrets</title>
+  <style>
+    :root { --ink:#1e261f; --paper:#f4edcf; --gold:#d2ae63; --red:#8e3228; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; overflow:hidden; font-family:Georgia,'Times New Roman',serif; color:var(--ink); background:#d8cda8; user-select:none; }
+    #game { position:relative; width:100vw; height:100vh; min-height:620px; background:#d7c99d; overflow:hidden; }
+    canvas { position:absolute; inset:0; width:100%; height:100%; }
+    .topbar { position:absolute; left:24px; right:24px; top:18px; z-index:4; display:flex; align-items:flex-start; justify-content:space-between; pointer-events:none; }
+    .brand { color:#f4edcf; text-shadow:0 2px 2px #263021,0 0 14px #263021; }
+    .brand h1 { margin:0; font-size:28px; letter-spacing:1px; }
+    .brand p { margin:4px 0 0; font-size:11px; text-transform:uppercase; letter-spacing:3px; }
+    .stats { display:flex; gap:8px; pointer-events:auto; }
+    .stat { min-width:88px; height:46px; padding:7px 12px 5px; background:rgba(35,48,35,.92); border:1px solid rgba(228,205,143,.5); border-radius:4px; color:#f5edca; box-shadow:0 4px 10px rgba(20,28,20,.28); }
+    .stat-label { display:block; font:700 9px/1 Arial,sans-serif; letter-spacing:1.8px; opacity:.72; }
+    .stat-value { display:block; margin-top:5px; font-size:20px; line-height:18px; }
+    .heart { color:#e18a73; margin-right:2px; }
+    #reset { width:46px; height:46px; border:1px solid rgba(228,205,143,.5); border-radius:4px; background:rgba(35,48,35,.92); color:#f5edca; cursor:pointer; font-size:19px; }
+    .panel { position:absolute; z-index:5; left:24px; bottom:22px; width:260px; background:rgba(247,239,205,.94); border:1px solid #8d8059; box-shadow:0 8px 24px rgba(51,49,34,.22); padding:14px 15px 12px; }
+    .panel h2 { margin:0 0 8px; font-size:15px; text-transform:uppercase; letter-spacing:2px; }
+    #objective { margin:0 0 10px; font-size:13px; line-height:1.35; }
+    .progress { height:5px; background:#b7aa80; overflow:hidden; }
+    #progressFill { height:100%; width:0; background:#7b8a56; transition:width .3s; }
+    #toast { position:absolute; z-index:6; left:50%; bottom:32px; transform:translateX(-50%) translateY(20px); opacity:0; padding:10px 18px; background:#263329; color:#f4edcf; border:1px solid #baa869; font-size:14px; transition:.25s; pointer-events:none; }
+    #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+    #overlay { position:absolute; z-index:10; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(23,31,23,.6); backdrop-filter:blur(3px); }
+    #overlay.hidden { display:none; }
+    .card { width:min(470px,calc(100vw - 40px)); padding:34px 38px 30px; text-align:center; background:#f3eccd; border:1px solid #bba873; box-shadow:0 18px 70px rgba(10,15,10,.45); }
+    .seal { width:58px; height:58px; margin:0 auto 14px; border:2px solid #7d3b31; border-radius:50%; display:grid; place-items:center; color:#7d3b31; font-size:28px; }
+    .card h2 { margin:0 0 8px; font-size:34px; }
+    .card p { margin:0 auto 22px; max-width:350px; font-size:14px; line-height:1.55; }
+    .card button { border:0; background:#7d3b31; color:#fff8dc; padding:12px 24px; cursor:pointer; font:700 13px Georgia,serif; letter-spacing:1px; }
+    .controls { margin-top:18px; display:flex; justify-content:center; gap:14px; font:11px Arial,sans-serif; color:#77705a; }
+    .key { display:inline-grid; place-items:center; width:25px; height:25px; border:1px solid #aaa17e; background:#fff9df; box-shadow:0 2px 0 #aaa17e; margin:0 3px; }
+  </style>
+</head>
+<body>
+<div id="game">
+  <canvas id="canvas"></canvas>
+  <div class="topbar">
+    <div class="brand"><h1>Temple of Secrets</h1><p>The sealed sanctuary</p></div>
+    <div class="stats">
+      <div class="stat"><span class="stat-label">HEALTH</span><span class="stat-value" id="health"></span></div>
+      <div class="stat"><span class="stat-label">GEMS</span><span class="stat-value" id="gems">0 / 5</span></div>
+      <button id="reset" title="Restart">↻</button>
+    </div>
+  </div>
+  <div class="panel"><h2>Current Trial</h2><p id="objective">Recover the five jade seals.</p><div class="progress"><div id="progressFill"></div></div></div>
+  <div id="toast"></div>
+  <div id="overlay">
+    <div class="card"><div class="seal">◈</div><h2 id="overlayTitle">Enter the Temple</h2><p id="overlayText">Cross the shifting sanctum, recover the five jade seals, and reach the golden gate.</p><button id="start">BEGIN THE TRIAL</button><div class="controls"><span><b class="key">W</b><b class="key">A</b><b class="key">S</b><b class="key">D</b> Move</span><span>Collect gems · Avoid guardians</span></div></div>
+  </div>
+</div>
+<script>
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+let W,H,scale,started=false,won=false,dead=false,last=0,inv=0;
+const player={x:0,y:0,r:15,speed:190};
+let gems=[],guards=[],torches=[],walls=[],particles=[];
+const keys={};
+function resize(){ W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio; canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); scale=Math.min(innerWidth,innerHeight)/820; }
+addEventListener('resize',resize);resize();
+function reset(){
+ started=false;won=false;dead=false;inv=0;player.hp=3;player.x=innerWidth*.5;player.y=innerHeight*.82;
+ gems=[{x:.12,y:.18},{x:.78,y:.17},{x:.21,y:.57},{x:.84,y:.62},{x:.53,y:.36}].map(p=>({x:p.x*innerWidth,y:p.y*innerHeight,taken:false}));
+ guards=[{x:.29,y:.31,r:12,dx:56,dy:18,phase:0},{x:.68,y:.44,r:13,dx:-42,dy:55,phase:1.8},{x:.38,y:.68,r:12,dx:75,dy:-20,phase:3.2},{x:.62,y:.75,r:12,dx:-55,dy:-38,phase:5}];
+ walls=[{x:.38,y:.22,w:.24,h:.035},{x:.14,y:.42,w:.22,h:.035},{x:.66,y:.53,w:.21,h:.035},{x:.42,y:.58,w:.23,h:.035}];
+ walls=walls.map(a=>({x:a.x*innerWidth,y:a.y*innerHeight,w:a.w*innerWidth,h:a.h*innerHeight}));
+ torches=[.07,.93,.5].map((x,i)=>({x:x*innerWidth,y:(i===2?.11:.43)*innerHeight,p:i}));
+ particles=[];updateUI();
+}
+function updateUI(){ document.getElementById('health').innerHTML='❤'.repeat(player.hp||0)+'<span style="opacity:.25">❤'.repeat(3-(player.hp||0))+'</span>';const n=gems.filter(g=>g.taken).length;document.getElementById('gems').textContent=n+' / 5';document.getElementById('progressFill').style.width=(n/5*100)+'%'; }
+function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1500)}
+function begin(){document.getElementById('overlay').classList.add('hidden');started=true;won=false;dead=false;toast('The seals await');}
+document.getElementById('start').onclick=begin;document.getElementById('reset').onclick=()=>{reset();document.getElementById('overlayTitle').textContent='Enter the Temple';document.getElementById('overlayText').textContent='Cross the shifting sanctum, recover the five jade seals, and reach the golden gate.';document.getElementById('start').textContent='BEGIN THE TRIAL';document.getElementById('overlay').classList.remove('hidden')};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.prevent.preventDefault?.()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('pointermove',e=>{if(!started)return;let r=canvas.getBoundingClientRect();const tx=e.clientX-r.left,ty=e.clientY-r.top;player.x+=(tx-player.x)*.08;player.y+=(ty-player.y)*.08});
+function hitWall(nx,ny,r=player.r){for(const w of walls){if(nx+r>w.x&&nx-r<w.x+w.w&&ny+r>w.y&&ny-r<w.y+w.h)return true}return false}
+function burst(x,y,color){for(let i=0;i<18;i++){const a=Math.random()*Math.PI*2,s=30+Math.random()*90;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:1,c:color})}}
+function update(dt){if(!started||won||dead)return;let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(dx||dy){let l=Math.hypot(dx,dy);dx/=l;dy/=l;let nx=player.x+dx*player.speed*dt,ny=player.y+dy*player.speed*dt;if(nx>25&&nx<innerWidth-25&&!hitWall(nx,player.y))player.x=nx;if(ny>70&&ny<innerHeight-25&&!hitWall(player.x,ny))player.y=ny}
+ inv=Math.max(0,inv-dt);
+ for(const g of gems){if(!g.taken&&Math.hypot(player.x-g.x,player.y-g.y)<28){g.taken=true;burst(g.x,g.y,'#7fae70');updateUI();toast(gems.filter(a=>a.taken).length===5?'All seals found — reach the gate!':'Jade seal recovered')} }
+ for(const g of guards){g.phase+=dt*.8;g.cx=g.x*innerWidth+Math.sin(g.phase*1.1)*g.dx;g.cy=g.y*innerHeight+Math.cos(g.phase*.9)*g.dy;if(Math.hypot(player.x-g.cx,player.y-g.cy)<g.r+player.r&&inv<=0){player.hp--;inv=1.8;burst(player.x,player.y,'#d97b64');updateUI();toast('The guardians wound you');if(player.hp<=0){dead=true;showEnd(false)}}}
+ const gate={x:innerWidth*.5,y:70};if(gems.every(g=>g.taken)&&Math.hypot(player.x-gate.x,player.y-gate.y)<42){won=true;burst(gate.x,gate.y,'#e6c468');showEnd(true)}
+ for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=120*dt;p.t-=dt*1.4}particles=particles.filter(p=>p.t>0);
+}
+function showEnd(victory){let o=document.getElementById('overlay');document.getElementById('overlayTitle').textContent=victory?'Sanctuary Revealed':'The Temple Claims You';document.getElementById('overlayText').textContent=victory?'The final seal opens the ancient gate. Your courage has uncovered the temple’s secret.':'The guardians were too swift. Rekindle your courage and try the trial again.';document.getElementById('start').textContent=victory?'ENTER AGAIN':'TRY AGAIN';o.classList.remove('hidden');}
+document.getElementById('start').onclick=()=>{if(won||dead){reset()}begin()};
+function draw(){ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);
+ // sandy temple floor
+ ctx.fillStyle='#d8cca7';ctx.fillRect(0,0,innerWidth,innerHeight);
+ ctx.fillStyle='rgba(107,99,67,.16)';for(let y=85;y<innerHeight;y+=70){for(let x=(Math.floor(y/70)%2)*55;x<innerWidth;x+=110){ctx.fillRect(x,y,72,1)}}
+ // vignette
+ let grd=ctx.createRadialGradient(innerWidth/2,innerHeight*.5,100,innerWidth/2,innerHeight*.5,Math.max(innerWidth,innerHeight)*.7);grd.addColorStop(0,'rgba(255,248,210,0)');grd.addColorStop(1,'rgba(53,62,43,.28)');ctx.fillStyle=grd;ctx.fillRect(0,0,innerWidth,innerHeight);
+ // back wall and gate
+ ctx.fillStyle='#9a9475';ctx.fillRect(0,0,innerWidth,58);ctx.fillStyle='#77745d';for(let x=0;x<innerWidth;x+=44){ctx.fillRect(x,0,2,58)}
+ ctx.save();ctx.translate(innerWidth*.5,55);ctx.fillStyle='#504f3e';ctx.beginPath();ctx.moveTo(-60,0);ctx.lineTo(60,0);ctx.lineTo(48,42);ctx.lineTo(-48,42);ctx.closePath();ctx.fill();ctx.fillStyle=gems.every(g=>g.taken)?'#d9bd69':'#756d55';ctx.beginPath();ctx.moveTo(-38,2);ctx.lineTo(38,2);ctx.lineTo(31,34);ctx.lineTo(-31,34);ctx.closePath();ctx.fill();ctx.fillStyle='#473f31';ctx.beginPath();ctx.arc(0,23,7,0,7);ctx.fill();ctx.restore();
+ // pillars
+ ctx.fillStyle='rgba(111,109,83,.35)';ctx.fillRect(innerWidth*.06-16,90,32,innerHeight*.55);ctx.fillRect(innerWidth*.94-16,90,32,innerHeight*.55);
+ for(const w of walls){ctx.fillStyle='#77765e';ctx.fillRect(w.x,w.y,w.w,w.h);ctx.fillStyle='#aaa17c';ctx.fillRect(w.x,w.y,w.w,5);ctx.fillStyle='rgba(44,48,37,.2)';ctx.fillRect(w.x+w.w*.15,w.y+12,3,w.h-12)}
+ for(const t of torches){ctx.fillStyle='rgba(230,173,75,.12)';ctx.beginPath();ctx.arc(t.x,t.y,45+Math.sin(performance.now()/180+t.p)*5,0,7);ctx.fill();ctx.fillStyle='#5c5038';ctx.fillRect(t.x-3,t.y,6,22);ctx.fillStyle='#d58b45';ctx.beginPath();ctx.moveTo(t.x,t.y-8);ctx.bezierCurveTo(t.x+12,t.y, t.x+6,t.y-18,t.x,t.y-28);ctx.bezierCurveTo(t.x-9,t.y-15,t.x-9,t.y,t.x,t.y-8);ctx.fill()}
+ for(const g of gems){if(g.taken)continue;ctx.save();ctx.translate(g.x,g.y);ctx.rotate(performance.now()/900);ctx.fillStyle='#6f9d63';ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(10,-4);ctx.lineTo(6,10);ctx.lineTo(-6,10);ctx.lineTo(-10,-4);ctx.closePath();ctx.fill();ctx.strokeStyle='#b9c88a';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
+ for(const g of guards){if(!g.cx)continue;ctx.fillStyle='rgba(55,44,36,.18)';ctx.beginPath();ctx.ellipse(g.cx,g.cy+15,16,5,0,0,7);ctx.fill();ctx.fillStyle='#7b4a3d';ctx.beginPath();ctx.arc(g.cx,g.cy,g.r,0,7);ctx.fill();ctx.fillStyle='#b57a61';ctx.beginPath();ctx.arc(g.cx,g.cy-4,7,0,7);ctx.fill();ctx.fillStyle='#352f29';ctx.fillRect(g.cx-8,g.cy-8,16,3)}
+ for(const p of particles){ctx.globalAlpha=Math.max(0,p.t);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,3,3)}ctx.globalAlpha=1;
+ if(inv>0&&Math.floor(inv*12)%2===0){}else{ctx.fillStyle='rgba(44,58,43,.25)';ctx.beginPath();ctx.ellipse(player.x,player.y+17,17,6,0,0,7);ctx.fill();ctx.fillStyle='#4e634a';ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,7);ctx.fill();ctx.fillStyle='#ede1b5';ctx.beginPath();ctx.arc(player.x,player.y-5,8,0,7);ctx.fill();ctx.fillStyle='#263128';ctx.fillRect(player.x-6,player.y-8,12,3)}
+}
+function loop(t){let dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}reset();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
