@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Island of Mystery</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game" aria-label="Island of Mystery game"></canvas>
+
+  <div id="hud">
+    <div class="brand"><span>ISLAND</span><small>OF MYSTERY</small></div>
+    <div class="objective" id="objective">Find the lost star</div>
+  </div>
+
+  <div id="inventory">
+    <div class="slot" data-key="1"><b>1</b><span id="slot1">◆ 0</span></div>
+    <div class="slot" data-key="2"><b>2</b><span id="slot2">✦ 0</span></div>
+    <div class="slot" data-key="3"><b>3</b><span id="slot3">⚓ 0</span></div>
+  </div>
+
+  <div id="prompt"><b>E</b><span id="promptText">Search</span></div>
+
+  <div id="message"><strong>THE ISLAND IS QUIET</strong><span>Follow the fireflies. Find the three relics.</span></div>
+
+  <div id="start">
+    <div class="sun"></div>
+    <div class="title"><span>ISLAND OF</span><h1>MYSTERY</h1></div>
+    <p>A tiny adventure about lost things.</p>
+    <button id="play">BEGIN EXPLORING</button>
+    <small>WASD / ARROW KEYS · E TO INTERACT · SHIFT TO RUN</small>
+  </div>
+
+  <div id="won">
+    <div class="wonCard"><small>THE STAR IS FOUND</small><h2>You made it.</h2><p>The island remembers your footsteps.</p><button id="again">EXPLORE AGAIN</button></div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
