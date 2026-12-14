@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Hidden World</title>
+<style>
+:root{--ink:#eafcf4;--cyan:#79efcb;--gold:#d9c27a}*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#07110f;color:var(--ink);font-family:Georgia,'Times New Roman',serif}canvas{display:block;width:100vw;height:100vh}.grain{position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.25'/%3E%3C/svg%3E")}.hud{position:fixed;left:28px;top:22px;width:min(360px,calc(100vw - 56px));z-index:3}.brand{font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--cyan);margin-bottom:7px}.title{font-size:26px;letter-spacing:.06em;text-shadow:0 2px 20px #000}.status{position:fixed;right:28px;top:24px;text-align:right;z-index:3;font:11px/1.7 system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:#bcd8ca}.panel{position:fixed;left:28px;bottom:24px;z-index:3;width:270px;padding:15px 17px 13px;background:linear-gradient(135deg,rgba(5,20,17,.86),rgba(7,29,25,.54));border-left:1px solid rgba(121,239,203,.5);backdrop-filter:blur(8px)}.panel b{display:block;color:var(--gold);font-size:12px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px}.panel p{margin:0;font:12px/1.55 system-ui,sans-serif;color:#bdd1c7}.keys{position:fixed;right:28px;bottom:24px;z-index:3;display:flex;gap:8px}.key{width:42px;height:42px;border:1px solid rgba(202,241,222,.35);background:rgba(5,20,17,.7);display:grid;place-items:center;font:11px system-ui,sans-serif;color:#a8caba}.key.wide{width:auto;padding:0 12px}.hint{position:fixed;left:50%;bottom:78px;transform:translateX(-50%) scale(.96);z-index:4;padding:9px 16px;border:1px solid rgba(217,194,122,.48);background:rgba(7,20,17,.9);font:11px system-ui,sans-serif;letter-spacing:.12em;color:var(--gold);text-transform:uppercase;opacity:0;transition:.25s}.hint.show{opacity:1;transform:translateX(-50%) scale(1)}.start{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 65% 42%,rgba(43,105,84,.38),transparent 28%),linear-gradient(135deg,#07110f,#10231d 68%,#08120f);display:flex;align-items:center;justify-content:center;text-align:center;transition:opacity .8s}.start.hide{opacity:0;pointer-events:none}.start-inner{width:min(650px,82vw)}.eyebrow{color:var(--cyan);font:11px system-ui,sans-serif;letter-spacing:.48em;text-transform:uppercase}.start h1{font-weight:normal;font-size:clamp(48px,8vw,86px);letter-spacing:.08em;margin:20px 0 12px}.start h1 i{display:block;font-size:.38em;letter-spacing:.28em;color:var(--gold);margin-top:12px}.start p{color:#aec4b8;font-size:15px;line-height:1.8;max-width:500px;margin:18px auto 30px}.begin{appearance:none;border:1px solid var(--cyan);background:rgba(121,239,203,.06);color:var(--ink);padding:14px 28px;font:11px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.25em;cursor:pointer}.begin:hover{background:rgba(121,239,203,.16)}@media(max-width:700px){.status{display:none}.panel{width:calc(100vw - 56px);bottom:78px}.keys{right:18px}.key{display:none}.key.wide{display:grid}.title{font-size:21px}}
+</style>
+</head><body>
+<div id="game"></div><div class="grain"></div>
+<div class="hud"><div class="brand">Field Archive · IV</div><div class="title">THE HIDDEN WORLD</div></div>
+<div class="status"><div id="location">Birch Hollow</div><div id="energy">Light · 100%</div></div>
+<div class="panel"><b id="objective">Whisper 0 / 3</b><p id="text">The forest remembers what the eye forgets. Follow the green light.</p></div>
+<div class="keys"><div class="key">W</div><div class="key">A</div><div class="key">S</div><div class="key">D</div><div class="key wide">SHIFT</div></div>
+<div class="hint" id="hint">Listen</div>
+<div class="start" id="start"><div class="start-inner"><div class="eyebrow">An exploration of memory</div><h1>THE HIDDEN<i>WORLD</i></h1><p>Three voices are scattered beneath the canopy. Cross the valley, uncover what sleeps between the trees, and return before the lantern fades.</p><button class="begin" id="begin">Enter the woods</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const game=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x091511);scene.fog=new THREE.FogExp2(0x091511,.017);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,500);camera.position.set(0,8,18);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;game.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9adbc4,0x142018,1.8));
+const sun=new THREE.DirectionalLight(0xffedc2,2.2);sun.position.set(-30,45,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+// terrain
+const geo=new THREE.PlaneGeometry(150,150,80,80);const pos=geo.attributes.position;
+for(let i=0;i<pos.count;i++){let x=pos.getX(i),y=pos.getY(i);let h=Math.sin(x*.11)*1.5+Math.cos(y*.13)*1.2+Math.sin((x+y)*.08)*1.1;if(Math.abs(y)<10)h-=2.5-Math.max(0,1-Math.abs(y)/10)*2;pos.setZ(i,h)}geo.computeVertexNormals();
+const ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x19372c,roughness:.95}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// river
+const river=new THREE.Mesh(new THREE.PlaneGeometry(7,150),new THREE.MeshStandardMaterial({color:0x1a5b55,roughness:.28,metalness:.18,transparent:true,opacity:.86}));river.rotation.x=-Math.PI/2;river.position.y=.25;scene.add(river);
+// trees
+const trunkMat=new THREE.MeshStandardMaterial({color:0x2a2119,roughness:.9});const leafMat=new THREE.MeshStandardMaterial({color:0x1e4a38,roughness:.95});
+function tree(x,z,s=1){const g=new THREE.Group();let tr=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.32*s,3.2*s,7),trunkMat);tr.position.y=1.6*s;tr.castShadow=true;g.add(tr);for(let i=0;i<3;i++){let c=new THREE.Mesh(new THREE.ConeGeometry((2.3-i*.45)*s,3*s,8),leafMat);c.position.y=(3.2+i*1.35)*s;c.castShadow=true;g.add(c)}g.position.set(x,0,z);scene.add(g)}
+for(let i=0;i<130;i++){let a=Math.random()*Math.PI*2,r=12+Math.random()*58,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<5)continue;tree(x,z,.65+Math.random()*.8)}
+// ruins
+for(let i=-2;i<=2;i++){let col=new THREE.Mesh(new THREE.BoxGeometry(.9,5+i*.15,1),new THREE.MeshStandardMaterial({color:0x7b806e,roughness:1}));col.position.set(i*3,2.5, -38);col.castShadow=true;scene.add(col)}
+const arch=new THREE.Mesh(new THREE.BoxGeometry(15,1.2,1.2),new THREE.MeshStandardMaterial({color:0x777d6e,roughness:1}));arch.position.set(0,7,-38);scene.add(arch);
+// player lantern
+const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,1.1,4,8),new THREE.MeshStandardMaterial({color:0x26352f,roughness:.8}));body.position.y=1.05;body.castShadow=true;player.add(body);const lantern=new THREE.Mesh(new THREE.BoxGeometry(.32,.42,.32),new THREE.MeshStandardMaterial({color:0xffdfa0,emissive:0xffc66b,emissiveIntensity:3}));lantern.position.set(.65,1.25,.1);player.add(lantern);scene.add(player);const lamp=new THREE.PointLight(0x7ce3c4,3.5,16);lamp.position.set(.65,1.7,.1);player.add(lamp);
+// spirits
+const spirits=[];const sgeo=new THREE.SphereGeometry(.22,12,12),smat=new THREE.MeshBasicMaterial({color:0xcfffe6});for(let p of [[-18,-18],[20,12],[0,-48]]){let g=new THREE.Group();let core=new THREE.Mesh(sgeo,smat);let halo=new THREE.Mesh(new THREE.SphereGeometry(.55,12,12),new THREE.MeshBasicMaterial({color:0x79efcb,transparent:true,opacity:.12,depthWrite:false}));g.add(core,halo);g.position.set(p[0],2,p[1]);scene.add(g);spirits.push(g)}
+const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let found=0,started=false,walk=0,energy=100;const objective=document.getElementById('objective'),text=document.getElementById('text'),hint=document.getElementById('hint'),location=document.getElementById('location'),energyEl=document.getElementById('energy');
+document.getElementById('begin').onclick=()=>{started=true;document.getElementById('start').classList.add('hide')};
+function animate(t){requestAnimationFrame(animate);t*=.001;if(started){let dx=0,dz=0;if(keys.w||keys.arrowup)dz-=1;if(keys.s||keys.arrowdown)dz+=1;if(keys.a||keys.arrowleft)dx-=1;if(keys.d||keys.arrowright)dx+=1;let moving=dx||dz;if(moving){let len=Math.hypot(dx,dz),speed=(keys.shift?7:4)*.016;dx/=len;dz/=len;player.position.x+=dx*speed;player.position.z+=dz*speed;walk+=speed*10;player.rotation.y=Math.atan2(dx,dz)}player.position.x=Math.max(-65,Math.min(65,player.position.x));player.position.z=Math.max(-68,Math.min(68,player.position.z));body;}
+spirits.forEach((g,i)=>{g.position.y=1.8+Math.sin(t*1.4+i)*.35;if(started){let d=g.position.distanceTo(player.position);if(d<2.3&&!g.userData.found){g.userData.found=true;found++;g.visible=false;objective.textContent=`Whisper ${found} / 3`;text.textContent=['A voice: “The stone remembers the first rain.”','A voice: “Beyond the river, an old door is breathing.”','A voice: “You were here once. You will leave a light behind.”'][i];hint.textContent='Voice restored';hint.classList.add('show');setTimeout(()=>hint.classList.remove('show'),1500)}}});
+if(started&&found===3){text.textContent='The hidden world is awake. All three memories have found their way home.';objective.textContent='Archive complete';}
+let tx=player.position.x*.32,ty=player.position.y+7,tz=player.position.z+15;camera.position.lerp(new THREE.Vector3(tx,ty,tz),.035);camera.lookAt(player.position.x,1.5,player.position.z);
+renderer.render(scene,camera)}animate(0);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
