@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Quest for Glory — The Verdant Vale</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IM+Fell+English:ital@0;1&display=swap');
+:root{--ink:#2d2116;--gold:#d7a94f;--paper:#f1dfb5;--red:#9f3f32}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#17150f;color:var(--ink);font-family:'IM Fell English',Georgia,serif}
+#game{position:relative;width:100%;height:100%;background:#8aa875}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#hud{position:absolute;left:18px;top:16px;width:310px;background:rgba(35,28,18,.91);border:2px solid #c1a45f;border-radius:6px;padding:10px 12px 8px;color:#f3dfb2;box-shadow:0 4px 16px #0007;pointer-events:none}
+#hudTop{display:flex;justify-content:space-between;align-items:center}.name{font-family:Cinzel,serif;font-size:14px}.level{font-size:12px;color:#cab96e}.bars{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}.bar{height:10px;border:1px solid #1a140e;border-radius:2px;background:#17120c;overflow:hidden}.fill{height:100%;transition:width .25s}.hp{background:#a94538}.xp{background:#d4ad47}.barRow{font-size:12px;display:flex;align-items:center;gap:6px}.stats{display:flex;gap:13px;margin-top:7px;font-size:13px}.coin{color:#e9c65d}
+#quest{position:absolute;right:18px;top:16px;width:270px;background:rgba(244,226,177,.94);border:3px double #75623b;padding:10px 13px;box-shadow:0 5px 18px #0007;transition:.25s}.questHead{font-family:Cinzel,serif;font-size:12px;color:#7b5931;border-bottom:1px solid #b29a64;padding-bottom:5px}#questText{font-size:14px;line-height:1.25;margin-top:7px}
+#dialog{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:min(680px,calc(100% - 40px));min-height:128px;background:#201b13;color:#f3dfb4;border:3px solid #d2b66d;border-radius:4px;padding:15px 22px;box-shadow:0 8px 25px #0009;display:none}.speaker{font-family:Cinzel,serif;font-size:15px;color:#e2ba61;margin-bottom:5px}#dialogText{font-size:17px;line-height:1.35}.continue{position:absolute;right:16px;bottom:9px;color:#dcb75e;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.35}}
+#prompt{position:absolute;left:50%;bottom:95px;transform:translateX(-50%);background:#231d14e8;color:#f1dda8;border:1px solid #b99d55;border-radius:20px;padding:7px 14px;font-size:14px;display:none}
+#toast{position:absolute;left:50%;top:95px;transform:translate(-50%,-20px);background:#2b2418e8;color:#f6df9d;border:1px solid #d1ad61;border-radius:4px;padding:9px 16px;font-size:15px;opacity:0;transition:.35s}#toast.show{opacity:1;transform:translate(-50%,0)}
+#title{position:absolute;inset:0;background:radial-gradient(circle at 50% 43%,#879c69 0,#526d49 45%,#1e3026 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:10}.crest{width:74px;height:74px;border:4px double #d3b361;border-radius:50%;display:grid;place-items:center;font-size:41px;color:#e4c66e;background:#4a6642;margin-bottom:18px}#title h1{font-family:Cinzel,serif;color:#f4df9e;font-size:clamp(35px,6vw,68px);margin:0;text-shadow:0 4px #1a251b}#title h2{font-size:clamp(18px,3vw,28px);color:#d5bd7c;margin:8px 0 35px;font-style:italic}.start{font-family:Cinzel,serif;border:2px solid #dec277;background:#b59548;color:#241c11;font-size:17px;padding:13px 30px;cursor:pointer;box-shadow:0 5px #5e4b29}.start:hover{filter:brightness(1.12)}
+#touch{display:none;position:absolute;inset:0;pointer-events:none}#dpad{position:absolute;left:18px;bottom:18px;width:132px;height:132px;pointer-events:auto}.tbtn{position:absolute;width:44px;height:44px;border:2px solid #d7bf76;background:#252a20a8;color:#f2dfa4;font-size:20px;border-radius:8px;pointer-events:auto}.up{left:44px;top:0}.down{left:44px;bottom:0}.left{left:0;top:44px}.right{right:0;top:44px}#act{right:25px;bottom:35px;width:72px;height:72px;border-radius:50%;font-family:Cinzel,serif;font-size:13px}
+@media(max-width:700px),(pointer:coarse){#touch{display:block}#hud{left:8px;top:8px;width:220px;padding:7px}.stats{gap:7px}.name{font-size:11px}#quest{right:8px;top:78px;width:190px;font-size:12px;padding:7px}#questText{font-size:12px}.bars{gap:4px;margin-top:4px}#dialog{bottom:150px;width:calc(100% - 20px);padding:10px 14px;min-height:110px}#dialogText{font-size:14px}}
+@media(max-width:470px){#quest{display:none}}
+</style></head>
+<body>
+<div id="game"><canvas id="canvas"></canvas>
+<div id="hud"><div id="hudTop"><span class="name">ALRIC OF THE VALE</span><span class="level" id="level">LV. 1</span></div><div class="bars"><div class="barRow">♥ <div class="bar" style="flex:1"><div class="fill hp" id="hpbar"></div></div></div><div class="barRow">✦ <div class="bar" style="flex:1"><div class="fill xp" id="xpbar"></div></div></div></div><div class="stats"><span id="hp">40 / 40</span><span>⚔ <b id="atk">8</b></span><span class="coin">● <b id="coins">0</b></span></div></div>
+<div id="quest"><div class="questHead">CURRENT QUEST</div><div id="questText">Speak with Elder Rowan in the village square.</div></div>
+<div id="prompt"></div><div id="toast"></div>
+<div id="dialog"><div class="speaker" id="speaker"></div><div id="dialogText"></div><div class="continue">▼</div></div>
+<div id="touch"><div id="dpad"><button class="tbtn up" data-key="ArrowUp">▲</button><button class="tbtn left" data-key="ArrowLeft">◀</button><button class="tbtn right" data-key="ArrowRight">▶</button><button class="tbtn down" data-key="ArrowDown">▼</button></div><button class="tbtn" id="act">ACT</button></div>
+<div id="title"><div class="crest">⚔</div><h1>QUEST FOR GLORY</h1><h2>The Verdant Vale</h2><button class="start" id="start">BEGIN QUEST</button></div>
+</div>
+<script src="game.js"></script>
+</body></html>
