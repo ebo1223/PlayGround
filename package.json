@@ -1,1 +1,8 @@
-{"scripts":{"start":"python3 -m http.server 3002"}}
+{
+  "name": "the-lost-kingdoms",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  }
+}
