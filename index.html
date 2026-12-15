@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>The Lost Kingdoms</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui">
+  <header>
+    <div class="brand"><span class="sigil">◆</span><div><b>THE LOST KINGDOMS</b><small id="realm">The Emerald Reaches</small></div></div>
+    <div class="top-actions"><button id="sound" title="Toggle sound">♪</button><button id="help" title="How to play">?</button></div>
+  </header>
+  <div id="stats">
+    <div class="stat"><small>GOLD</small><b id="gold">120</b></div>
+    <div class="stat"><small>WOOD</small><b id="wood">85</b></div>
+    <div class="stat"><small>STONE</small><b id="stone">60</b></div>
+  </div>
+  <aside id="quest">
+    <div class="quest-head"><span>ROYAL DECREE</span><b id="decreeCount">1/3</b></div>
+    <h3 id="questTitle">Raise the Outpost</h3>
+    <p id="questText">Build 2 watchtowers</p>
+    <div class="progress"><i id="questProgress"></i></div>
+  </aside>
+  <div id="selection"><div id="selName">Select a unit</div><small id="selText">Choose a square to begin</small></div>
+  <nav id="build"><button data-build="house"><span>⌂</span><b>Cottage</b><small>40 <i>◆</i></small></button><button data-build="tower"><span>♜</span><b>Watchtower</b><small>75 <i>◆</i></small></button><button data-build="barracks"><span>⚔</span><b>Keep</b><small>100 <i>◆</i></small></button></nav>
+  <div id="day"><small>YEAR 1 · SPRING</small><b id="dayLabel">Day 1</b></div>
+  <div id="toast"></div>
+  <div id="modal"><div class="modal-card"><button class="close">×</button><h2>How to Rule</h2><p>Choose a building, then click an empty grass tile.</p><p><b>Cottages</b> gather people. <b>Watchtowers</b> defend the realm. <b>Keeps</b> train royal warriors.</p><p>Clear the fog, defeat shadow beasts, and complete the royal decrees.</p><button id="play">Begin Reign</button></div></div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
