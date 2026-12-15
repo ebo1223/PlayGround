@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>85. Kingdom of Wonders</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;font-family:Georgia,'Times New Roman',serif;background:#08151a;color:#f3ebd0}
+canvas{display:block;width:100%;height:100%;image-rendering:auto}
+#hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:18px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:linear-gradient(180deg,#173f3a,#0e2927);border:2px solid #b9a15f;border-radius:6px;padding:8px 16px;box-shadow:0 5px 18px #0009}.top b{color:#e9cf74;font-size:14px}.top span{font-size:13px}.bar{width:96px;height:8px;background:#071312;border:1px solid #7c7047;border-radius:8px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,#d8bd67,#fff0a1);width:100%;transition:.25s}
+#quest{position:absolute;left:18px;top:18px;width:220px;background:rgba(8,29,29,.88);border:1px solid #9d8d54;border-radius:8px;padding:12px 14px;box-shadow:0 8px 20px #0007}.eyebrow{color:#d9c56f;font:700 10px sans-serif;letter-spacing:2px}.questname{font-size:17px;margin:4px 0}.questtext{font-size:12px;color:#c9c5ad;line-height:1.35}
+#bars{position:absolute;left:18px;bottom:18px;width:250px}.meter{display:flex;align-items:center;gap:8px;margin-top:6px}.meter label{width:58px;font-size:11px;font-weight:bold;color:#cfd4bd}.meter .bar{width:180px}.hp .fill{background:linear-gradient(90deg,#9e352e,#f06d56)}.xp .fill{background:linear-gradient(90deg,#3d7289,#75b9d1)}
+#inventory{position:absolute;right:18px;bottom:18px;display:flex;gap:7px}.slot{width:56px;height:56px;border:1px solid #91834d;background:rgba(9,31,29,.9);border-radius:7px;display:grid;place-items:center;font-size:26px;box-shadow:inset 0 0 12px #0008}.slot small{position:absolute;transform:translate(18px,18px);font:700 10px sans-serif;background:#d9c36d;color:#1a2825;border-radius:8px;padding:2px 5px}
+#toast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%) translateY(12px);background:#102c29;border:1px solid #b4a260;border-radius:20px;padding8px 18px;padding:8px 18px;font-size:13px;opacity:0;transition:.25s}.show{opacity:1!important;transform:translateX(-50%) translateY(0)!important}
+#mapTitle{position:absolute;right:18px;top:18px;text-align:right}.kingdom{font-size:24px;text-shadow:0 2px 8px #000}.region{font:11px sans-serif;letter-spacing:3px;color:#d4c684;margin-top:3px}
+#start,#win{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#193d38b8,#061113ef);pointer-events:auto;transition:.4s}#start.hidden,#win.hidden{opacity:0;pointer-events:none}.panel{text-align:center;width:min(520px,calc(100% - 40px));border:1px solid #bbaa65;background:linear-gradient(145deg,#153a35,#091d1d);border-radius:12px;padding:32px;box-shadow:0 20px 60px #000}.panel h1{font-size:42px;margin:0 0 8px;color:#f1d98a}.panel p{color:#c7c8b6;line-height:1.6}.panel button{pointer-events:auto;margin-top:16px;border:1px solid #dec96f;background:linear-gradient(#d6bd69,#9d8141);color:#10201d;font:bold 13px sans-serif;letter-spacing:2px;border-radius:6px;padding:13px 28px;cursor:pointer}.panel button:hover{filter:brightness(1.12)}
+@media(max-width:700px){#quest{width:180px}.top{top:74px}.kingdom{font-size:18px}#bars{bottom:82px}.slot{width:48px;height:48px}}
+</style></head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+<div id="quest"><div class="eyebrow">ROYAL PROCLAMATION</div><div class="questname">The Moonlit Crown</div><div class="questtext"><span id="task">Gather 5 starshards</span><br><b id="questCount">0 / 5</b></div></div>
+<div class="top"><b>THE CROWNBOUND</b><span>Lv. <b id="level">1</b></span><div class="bar xp"><div class="fill" id="xpFill"></div></div></div>
+<div id="mapTitle"><div class="kingdom">Kingdom of Wonders</div><div class="region">THE VERDANT REALM</div></div>
+<div id="bars"><div class="meter hp"><label>VITALITY</label><div class="bar"><div class="fill" id="hpFill"></div></div></div><div class="meter xp"><label>EXPERIENCE</label><div class="bar"><div class="fill" id="botXpFill"></div></div></div></div>
+<div id="inventory"><div class="slot" title="Sword">⚔️<small id="swordLv">1</small></div><div class="slot" title="Potion">🧪<small id="pots">3</small></div><div class="slot" title="Amulet">🌙</div><div class="slot" title="Key">🔑<small id="keys">0</small></div></div>
+<div id="toast">Starshard collected</div>
+</div>
+<div id="start"><div class="panel"><div class="eyebrow">CHAPTER ONE</div><h1>Kingdom of Wonders</h1><p>Guide the Crownbound through the enchanted valley. Gather starshards, defeat shadowlings, and unlock the ancient gate beneath the moonlit tower.</p><p><b>WASD / Arrow Keys</b> — Move &nbsp; <b>SPACE</b> — Sword &nbsp; <b>Q</b> — Potion</p><button id="begin">ENTER THE REALM</button></div></div>
+<div id="win" class="hidden"><div class="panel"><div class="eyebrow">QUEST COMPLETE</div><h1>The Crown is Restored</h1><p>Moonlight returns to the kingdom. The ancient realm has found its guardian.</p><button id="again">PLAY AGAIN</button></div></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');let W,H,started=false,won=false,last=0;
+function resize(){W=c.width=innerWidth*devicePixelRatio;H=c.height=innerHeight*devicePixelRatio;c.style.width=innerWidth+'px';c.style.height=innerHeight+'px'}addEventListener('resize',resize);resize();
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')swing();if(e.key.toLower&&e.key.toLower() === 'q')drink();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let player,shards,shadowlings,potions,level,xp,hp,keysCount,gate,attack,particles,sceneShake;
+function reset(){player={x:0,y:80,r:14,dir:0,inv:0};shards=[];shadowlings=[];particles=[];potions=3;level=1;xp=0;hp=100;keysCount=0;attack=0;sceneShake=0;gate={x:320,y:-330,r:38,open:false};
+for(let i=0;i<5;i++){let a=i*1.257;shards.push({x:Math.cos(a)*210+(i%2)*55,y:Math.sin(a)*180-20+rng(i)*60,t:0})}for(let i=0;i<7;i++){let a=i*.9+1;shadowlings.push({x:Math.cos(a)*290,y:Math.sin(a)*220-80,hp:2,s:1+i%3*.05,t:rng(i+20)*6})}updateUI()}
+function rng(n){return (Math.sin(n*999.3)*43758.5453)%1/2+.5}
+reset();
+function toast(s){let t=document.getElementById('toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),1400)}
+function updateUI(){document.getElementById('hpFill').style.width=hp+'%';document.getElementById('xpFill').style.width=xp+'%';document.getElementById('botXpFill').style.width=xp+'%';document.getElementById('level').textContent=level;document.getElementById('pots').textContent=potions;document.getElementById('keys').textContent=keysCount;document.getElementById('questCount').textContent=(5-shards.length)+' / 5';}
+function swing(){if(!started||won||attack>0)return;attack=.26;sceneShake=3;for(let m of shadowlings){let dx=m.x-player.x,dy=m.y-player.y,d=Math.hypot(dx,dy);if(d<70){m.hp--;burst(m.x,m.y,'#bd68d8');if(m.hp<=0){m.dead=true;xp=Math.min(100,xp+18);toast('Shadowling defeated');if(xp>=100){xp-=100;level++;hp=Math.min(100,hp+25);toast('Level '+level+' reached!')}}}}}
+function drink(){if(potions>0&&hp<100){potions--;hp=Math.min(100,hp+35);toast('Potion restores vitality');updateUI()}}
+function burst(a,b,col){for(let i=0;i<8;i++)particles.push({x:a,y:b,vx:(Math.random-.5)*80,vy:(Math.random-.5)*80,l:1,col})}
+function dist(a,b,c,d){return Math.hypot(a-c,b-d)}
+function loop(t){requestAnimationFrame(loop);let dt=Math.min(.033,(t-last)/1000||0);last=t;if(started&&!won)update(dt);draw(t/1000)}
+function update(dt){let dx=0,dy=0;if(keys.w||keys.arrowup)dy--;if(keys.s||keys.arrowdown)dy++;if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;if(dx||dy){let d=Math.hypot(dx,dy);dx/=d;dy/=d;player.x+=dx*150*dt;player.y+=dy*150*dt;if(Math.abs(dx)>Math.abs(dy))player.dir=dx>0?0:Math.PI;else player.dir=dy>0?Math.PI/2:-Math.PI/2}player.x=Math.max(-390,Math.min(390,player.x));player.y=Math.max(-370,Math.min(300,player.y));attack=Math.max(0,attack-dt);player.inv=Math.max(0,player.inv-dt);
+for(let i=shards.length-1;i>=0;i--){let s=shards[i];s.t+=dt;if(dist(player.x,player.y,s.x,s.y)<30){burst(s.x,s.y,'#ffe895');shards.splice(i,1);xp=Math.min(100,xp+8);toast('Starshard collected');updateUI()}}
+for(let m of shadowlings){if(m.dead)continue;m.t+=dt;let d=dist(player.x,player.y,m.x,m.y);if(d<210&&d>20){m.x+=(player.x-m.x)/d*28*dt;m.y+=(player.y-m.y)/d*28*dt}if(d<26&&player.inv<=0){hp-=12;player.inv=1;sceneShake=8;burst(player.x,player.y,'#e96453');updateUI();if(hp<=0){hp=100;potions=Math.min(potions+1,5);player.x=0;player.y=80;toast('The realm restores you');updateUI()}}}shadowlings=shadowlings.filter(m=>!m.dead);
+for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt*1.8;if(p.l<=0)particles.splice(i,1)}
+if(shards.length===0&&dist(player.x,player.y,gate.x,gate.y)<58&&!gate.open){gate.open=true;keysCount++;toast('Ancient gate unlocked');updateUI()}if(gate.open&&dist(player.x,player.y,gate.x,gate.y)<30){won=true;document.getElementById('win').classList.remove('hidden')}sceneShake=Math.max(0,sceneShake-dt*20)}
+function worldToScreen(wx,wy){let sx=innerWidth/2+(wx-player.x*.18)*1;let sy=innerHeight/2+(wy-player.y*.18)*1;return [sx,sy]}
+function draw(t){let shake=sceneShake?(Math.random-.5)*sceneShake:0;x.setTransform(devicePixelRatio,0,0,devicePixelRatio,shake,shake);x.clearRect(-10,-10,innerWidth+20,innerHeight+20);
+// sky and distant mountains
+let g=x.createLinearGradient(0,0,0,innerHeight);g.addColorStop(0,'#07151e');g.addColorStop(.55,'#17463f');g.addColorStop(1,'#7d9a69');x.fillStyle=g;x.fillRect(0,0,innerWidth,innerHeight);
+// moon
+let moonX=innerWidth*.78,moonY=innerHeight*.16;x.fillStyle='#f6e9a9';x.beginPath();x.arc(moonX,moonY,38,0,7);x.fill();x.fillStyle='#c8d7a7';x.beginPath();x.arc(moonX+12,moonY-8,38,0,7);x.fill();
+// mountains
+for(let k=0;k<3;k++){x.fillStyle=['#183b3a','#224a44','#3d6854'][k];x.beginPath();x.moveTo(0,innerHeight*.58);for(let i=0;i<=12;i++){let px=i*innerWidth/12,py=innerHeight*(.42-k*.03)+Math.sin(i*1.7+k)*55}x.lineTo(innerWidth,innerHeight*.58);x.lineTo(innerWidth,innerHeight);x.lineTo(0,innerHeight);x.fill()}
+// forest floor plane
+let cx=innerWidth/2,cy=innerHeight/2;x.save();x.translate(cx-player.x*.12,cy-player.y*.12);x.fillStyle='#315b3e';x.fillRect(-650,-650,1300,1300);x.fillStyle='#3f704c';for(let i=-12;i<12;i++)for(let j=-12;j<12;j++){if((i*7+j*3)%5===0){x.beginPath();x.arc(i*60,j*60,18,0,7);x.fill()}}x.restore();
+// road
+x.save();x.translate(cx-player.x*.12,cy-player.y*.12);x.fillStyle='#8f9672';x.beginPath();x.moveTo(-70,500);x.bezierCurveTo(-35,200,70,-100,55,-500);x.bezierCurveTo(130,-100,105,200,165,500);x.closePath();x.fill();x.restore();
+// trees (sort-like fixed around world)
+let trees=[[-330,-260],[-270,-320],[300,-250],[350,-150],[-350,-60],[330,50],[-300,180],[280,220],[-390,280],[390,290],[-220,-80],[220,-60]];for(let tr of trees){let sx=cx+(tr[0]-player.x*.12),sy=cy+(tr[1]-player.y*.12);drawTree(sx,sy)}
+// gate
+drawGate(cx+(gate.x-player.x*.12),cy+(gate.y-player.y*.12),gate.open,t);
+// shards
+for(let s of shards){let sx=cx+(s.x-player.x*.12),sy=cy+(s.y-player.y*.12);drawShard(sx,sy,t+s.t)}
+// shadowlings
+for(let m of shadowlings){let sx=cx+(m.x-player.x*.12),sy=cy+(m.y-player.y*.12);drawShadow(sx,sy,t+m.t)}
+// particles
+for(let p of particles){let sx=cx+(p.x-player.x*.12),sy=cy+(p.y-player.y*.12);x.globalAlpha=p.l;x.fillStyle=p.col;x.beginPath();x.arc(sx,sy,3,0,7);x.fill()}x.globalAlpha=1;
+// player
+drawPlayer(cx,cy,t,attack>0,player.dir);
+// vignette
+let v=x.createRadialGradient(cx,cy,innerHeight*.2,cx,cy,Math.max(innerWidth,innerHeight)*.7);v.addColorStop(.45,'#0000');v.addColorStop(1,'#061111b8');x.fillStyle=v;x.fillRect(0,0,innerWidth,innerHeight)}
+function drawTree(a,b){x.fillStyle='#4d3528';x.fillRect(a-5,b-20,10,44);for(let i=0;i<3;i++){x.fillStyle=['#1e4c38','#285b40','#34704a'][i];x.beginPath();x.arc(a+(i-1)*10,b-38+i*5,32-i*3,0,7);x.fill()} }
+function drawGate(a,b,open,t){x.save();x.translate(a,b);x.fillStyle='#46565a';x.fillRect(-42,-55,84,110);x.fillStyle='#1d292a';x.fillRect(-32,-48,64,103);if(open){x.fillStyle='#6a5e39';x.fillRect(-24,-42,48,97)}else{let g=x.createRadialGradient(0,0,5,0,0,45);g.addColorStop(0,'#dacb78');g.addColorStop(.15,'#6e7f70');g.addColorStop(1,'#101c1b');x.fillStyle=g;x.fillRect(-24,-42,48,97);x.fillStyle='#cbbd6e';x.beginPath();x.arc(0,8,7+Math.sin(t*2)*2,0,7);x.fill()}x.restore()}
+function drawShard(a,b,t){x.save();x.translate(a,b);x.rotate(t*.7);x.shadowBlur=18;x.shadowColor='#fff2a1';x.fillStyle='#ffe99a';x.beginPath();x.moveTo(0,-13);x.lineTo(9,0);x.lineTo(0,13);x.lineTo(-9,0);x.closePath();x.fill();x.restore()}
+function drawShadow(a,b,t){x.save();x.translate(a,b);x.fillStyle='#251d38';x.beginPath();x.moveTo(-12,12);x.quadraticCurveTo(-18,-12,-8,-25);x.quadraticCurveTo(10,-38,15,-16);x.quadraticCurveTo(20,0,12,14);x.closePath();x.fill();x.fillStyle='#a88bca';x.fillRect(-7,-20,3,3);x.fillRect(5,-20,3,3);x.fillStyle='#33284d';x.beginPath();x.ellipse(0,14,16,5,0,0,7);x.fill();x.restore()}
+function drawPlayer(a,b,t,attacking,dir){x.save();x.translate(a,b);if(player.inv>0&&Math.floor(t*10)%2)x.globalAlpha=.45;x.rotate(dir);x.fillStyle='#24332f';x.beginPath();x.ellipse(0,10,15,7,0,0,7);x.fill();x.fillStyle='#d7c58b';x.beginPath();x.arc(0,-5,11,0,7);x.fill();x.fillStyle='#b09a69';x.beginPath();x.arc(0,-9,8,Math.PI,0);x.fill();x.fillStyle='#e9dec0';x.fillRect(-4,-10,8,5);x.fillStyle='#2d6a63';x.fillRect(-10,-1,20,15);x.fillStyle='#d4ae59';x.fillRect(-11,-1,22,4);if(attacking){x.save();x.translate(10,0);x.rotate(-.8);x.strokeStyle='#eadb9b';x.lineWidth=4;x.beginPath();x.moveTo(0,0);x.lineTo(28,-8);x.stroke();x.restore()}else{x.strokeStyle='#d6c179';x.lineWidth=3;x.beginPath();x.moveTo(10,2);x.lineTo(20,7);x.stroke()}x.restore()}
+document.getElementById('begin').onclick=()=>{started=true;document.getElementById('start').classList.add('hidden')};document.getElementById('again').onclick=()=>{reset();won=false;started=true;document.getElementById('win').classList.add('hidden')};requestAnimationFrame(loop);
+</script></body></html>
