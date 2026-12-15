@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ancient Secrets</title>
+  <style>
+    :root { --gold:#d7b66a; --gold2:#f1ddb1; --ink:#071215; --panel:#101d1df2; }
+    * { box-sizing:border-box; }
+    body { margin:0; overflow:hidden; background:#05090a; color:#e9e3d3; font-family:Georgia, serif; }
+    canvas { position:fixed; inset:0; width:100%; height:100%; }
+    #vignette { position:fixed; inset:0; pointer-events:none; box-shadow:inset 0 0 180px 40px #000b, inset 0 0 30px #000; }
+    #hud { position:fixed; inset:0; pointer-events:none; }
+    #brand { position:absolute; left:28px; top:20px; text-transform:uppercase; letter-spacing:.22em; color:var(--gold2); text-shadow:0 2px 12px #000; }
+    #brand b { display:block; font-size:23px; letter-spacing:.12em; }
+    #brand span { display:block; margin-top:5px; font-size:9px; opacity:.65; }
+    #chapter { position:absolute; right:28px; top:20px; text-align:right; text-transform:uppercase; letter-spacing:.15em; font-size:11px; color:var(--gold); }
+    #chapter strong { display:block; margin-top:6px; font-size:15px; color:#eee7d5; }
+    #inventory { position:absolute; left:24px; bottom:24px; display:flex; gap:8px; }
+    .slot { width:52px; height:52px; border:1px solid #b79c65aa; background:#091114cc; display:grid; place-items:center; font-size:25px; box-shadow:0 5px 18px #0008; position:relative; }
+    .slot.empty { border-style:dashed; opacity:.55; }
+    .slot span { position:absolute; bottom:-18px; font-size:9px; white-space:nowrap; text-transform:uppercase; letter-spacing:.08em; color:#ddd; }
+    #objective { position:absolute; left:50%; bottom:26px; transform:translateX(-50%); min-width:280px; text-align:center; background:linear-gradient(90deg,transparent,#091113dd 20%,#091113dd 80%,transparent); padding:10px 30px; }
+    #objective small { display:block; text-transform:uppercase; letter-spacing:.18em; font-size:8px; color:var(--gold); }
+    #objective b { display:block; margin-top:4px; font-size:13px; font-weight:normal; }
+    #prompt { position:absolute; left:50%; top:63%; transform:translate(-50%, -50%); opacity:0; transition:.18s; padding:8px 15px; background:#080d0deb; border:1px solid #b79c65; font-size:12px; color:#f5ecd8; text-transform:uppercase; letter-spacing:.08em; }
+    #prompt.show { opacity:1; }
+    #panel { position:absolute; right:24px; bottom:24px; width:252px; max-height:60vh; overflow:hidden; background:var(--panel); border:1px solid #c1a45e77; padding:16px; opacity:0; transform:translateX(15px); transition:.25s; pointer-events:auto; }
+    #panel.show { opacity:1; transform:none; }
+    #panel h2 { margin:0 0 8px; color:var(--gold2); font-size:17px; text-transform:uppercase; letter-spacing:.12em; }
+    #panel p { font-size:12px; line-height:1.6; color:#ccc6b4; }
+    #panel button { width:100%; margin-top:8px; border:1px solid #b69a61; background:#1a2928; color:#eadfbf; padding:9px; cursor:pointer; font-family:inherit; }
+    #toast { position:absolute; left:50%; top:16%; transform:translate(-50%,-10px); opacity:0; transition:.3s; text-align:center; font-size:16px; letter-spacing:.05em; text-shadow:0 2px 12px #000; }
+    #toast.show { opacity:1; transform:translate(-50%,0); }
+    #start { position:absolute; inset:0; display:grid; place-items:center; background:radial-gradient(circle at 50% 40%,#203934ee,#071011 75%,#020405); z-index:5; text-align:center; }
+    #start.hide { display:none; }
+    #startInner { width:min(560px,86vw); }
+    .knot { color:var(--gold); font-size:50px; line-height:1; opacity:.8; }
+    #start h1 { margin:12px 0 4px; font-size:clamp(42px,7vw,78px); font-weight:normal; letter-spacing:.06em; color:#efe5c9; }
+    #start h3 { margin:0 0 28px; color:var(--gold); text-transform:uppercase; letter-spacing:.4em; font-size:11px; }
+    #start p { max-width:430px; margin:auto; color:#bfc5b7; line-height:1.7; font-size:14px; }
+    #start button { margin-top:28px; border:1px solid #c6a968; background:#c6a96812; color:#f2e7c8; min-width:220px; padding:14px; letter-spacing:.18em; text-transform:uppercase; cursor:pointer; }
+    #start button:hover { background:#c6a96830; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="vignette"></div>
+  <div id="hud">
+    <div id="brand"><b>Ancient Secrets</b><span>Temple of the First Stars</span></div>
+    <div id="chapter">Chapter I<strong>The Sleeping Archive</strong></div>
+    <div id="inventory"><div class="slot empty">·<span>Empty</span></div><div class="slot empty">·<span>Empty</span></div><div class="slot empty">·<span>Empty</span></div></div>
+    <div id="objective"><small>Current objective</small><b id="objectiveText">Find the hidden archive</b></div>
+    <div id="prompt"></div>
+    <div id="toast"></div>
+    <div id="panel"><h2 id="panelTitle"></h2><p id="panelText"></p><button id="panelClose">Close</button></div>
+  </div>
+  <div id="start">
+    <div id="startInner"><div class="knot">◆</div><h1>Ancient Secrets</h1><h3>The Sleeping Archive</h3><p>Beyond the fallen gate lies a forgotten archive. Recover the three sacred relics and awaken the map of the lost constellations.</p><button id="begin">Enter the Temple</button></div>
+  </div>
+<script>
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+let W,H,started=false, keys={}, facing={x:0,y:1}, near=null, state={sun:false,moon:false,eye:false,gate:false};
+const player={x:500,y:690,r:10};
+const walls=[{x:0,y:0,w:1000,h:70},{x:0,y:0,w:80,h:800},{x:920,y:0,w:80,h:800},{x:0,y:730,w:1000,h:70},{x:80,y:250,w:300,h:42},{x:620,y:250,w:300,h:42},{x:370,y:430,w:260,h:38},{x:80,y:540,w:260,h:38},{x:660,y:540,w:260,h:38}];
+const objects=[
+ {id:'sun',type:'pedestal',x:170,y:180,name:'Sun Sigil',icon:'☀',color:'#d0a64e'},
+ {id:'moon',type:'pedestal',x:830,y:180,name:'Moon Sigil',icon:'☾',color:'#a6bbc1'},
+ {id:'eye',type:'pedestal',x:500,y:500,name:'Eye Fragment',icon:'◉',color:'#78a58a'},
+ {id:'wallSun',type:'rune',x:315,y:248,name:'Sun seal',icon:'☀'},
+ {id:'wallMoon',type:'rune',x:685,y:248,name:'Moon seal',icon:'☾'},
+ {id:'tablet',type:'tablet',x:500,y:365,name:'Stone Tablet',icon:'◫'},
+ {id:'gate',type:'gate',x:500,y:64,name:'The Celestial Gate',icon:'✦'}
+];
+function resize(){W=canvas.width=Math.min(innerWidth,1280);H=canvas.height=innerHeight;} addEventListener('resize',resize); resize();
+function screen(p){return {x:p.x/W*canvas.clientWidth,y:p.y/H*canvas.clientHeight};}
+function update(){ if(!started)return; let dx=0,dy=0; if(keys.w||keys.arrowup)dy-=1; if(keys.s||keys.arrowdown)dy+=1; if(keys.a||keys.arrowleft)dx-=1; if(keys.d||keys.arrowright)dx+=1; if(dx||dy){let len=Math.hypot(dx,dy);dx/=len;dy/=len;facing={x:dx,y:dy};let nx=player.x+dx*2.15,ny=player.y+dy*2.15; if(!hit(nx,player.y))player.x=nx;if(!hit(player.x,ny))player.y=ny;} near=findNear(); const prompt=document.getElementById('prompt'); if(near){prompt.textContent='E — Examine '+near.name;prompt.classList.add('show');}else prompt.classList.remove('show'); }
+function hit(x,y){if(walls.some(w=>x>w.x&&x<w.x+w.w&&y>w.y&&y>w.y+w.h))return true; if(objects.some(o=>o.type==='pedestal'&&Math.hypot(x-o.x,y-o.y)<24))return true; return false;}
+function findNear(){let n=null,d=62;for(const o of objects){let dist=Math.hypot(player.x-o.x,player.y-o.y);if(dist<d){d=dist;n=o;}}return n;}
+function draw(){ctx.clearRect(0,0,W,H); let grd=ctx.createRadialGradient(W/2,H*.55,40,W/2,H*.55,650);grd.addColorStop(0,'#263a34');grd.addColorStop(.55,'#14201d');grd.addColorStop(1,'#08100f');ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
+ // stone floor
+ ctx.strokeStyle='#8da09a12';ctx.lineWidth=1;for(let x=80;x<920;x+=70){ctx.beginPath();ctx.moveTo(x,70);ctx.lineTo(x,730);ctx.stroke()}for(let y=70;y<730;y+=58){ctx.beginPath();ctx.moveTo(80,y);ctx.lineTo(920,y);ctx.stroke()}
+ // torch glows
+ for(let x of [110,890])for(let y of [310,650]){let g=ctx.createRadialGradient(x,y,2,x,y,95);g.addColorStop(0,'#e8b45e77');g.addColorStop(1,'#e8b45e00');ctx.fillStyle=g;ctx.fillRect(x-95,y-95,190,190);ctx.fillStyle='#f1c16b';ctx.fillRect(x-2,y-5,4,10);}
+ // walls
+ ctx.fillStyle='#1a2925';for(const w of walls){ctx.fillRect(w.x,w.y,w.w,w.h);ctx.strokeStyle='#a79b7233';ctx.strokeRect(w.x+.5,w.y+.5,w.w-1,w.h-1)}
+ drawGate();
+ for(const o of objects)if(o.type==='pedestal')drawPedestal(o); else if(o.type==='rune')drawRune(o); else if(o.type==='tablet')drawTablet(o);
+ // player
+ ctx.save();ctx.translate(player.x,player.y);ctx.shadowBlur=18;ctx.shadowColor='#d0b36a88';ctx.fillStyle='#b09d74';ctx.beginPath();ctx.arc(0,0,10,0,7);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#263b36';ctx.beginPath();ctx.moveTo(-8,8);ctx.lineTo(-11,22);ctx.lineTo(11,22);ctx.lineTo(8,8);ctx.closePath();ctx.fill();ctx.fillStyle='#dbc891';ctx.beginPath();ctx.arc(facing.x*3,facing.y*3-1,3,0,7);ctx.fill();ctx.restore();
+ requestAnimationFrame(loop); }
+function drawPedestal(o){ctx.fillStyle='#162521';ctx.beginPath();ctx.moveTo(o.x-22,o.y+20);ctx.lineTo(o.x+22,o.y+20);ctx.lineTo(o.x+15,o.y-5);ctx.lineTo(o.x-15,o.y-5);ctx.fill();ctx.strokeStyle='#c2a96899';ctx.stroke();ctx.fillStyle=state[o.id]?o.color:'#6a756e';ctx.font='26px Georgia';ctx.textAlign='center';ctx.fillText(state[o.id]?o.icon:'◇',o.x,o.y-10);}
+function drawRune(o){ctx.fillStyle='#2a3d37';ctx.fillRect(o.x-25,o.y-18,50,36);ctx.strokeStyle='#c1aa6f';ctx.strokeRect(o.x-25,o.y-18,50,36);ctx.fillStyle='#cdb86e';ctx.font='19px Georgia';ctx.textAlign='center';ctx.fillText(o.icon,o.x,o.y+7);}
+function drawTablet(o){ctx.fillStyle='#1d2e29';ctx.beginPath();ctx.moveTo(o.x-38,o.y-20);ctx.lineTo(o.x+38,o.y-20);ctx.lineTo(o.x+32,o.y+25);ctx.lineTo(o.x-32,o.y+25);ctx.closePath();ctx.fill();ctx.strokeStyle='#a89965';ctx.stroke();ctx.fillStyle='#bbaa72';ctx.font='19px Georgia';ctx.textAlign='center';ctx.fillText('☼',o.x,o.y+7);}
+function drawGate(){ctx.fillStyle='#0b1513';ctx.fillRect(455,70,90,85);ctx.strokeStyle='#b89d62';ctx.lineWidth=3;ctx.strokeRect(450,66,100,90);ctx.fillStyle=state.gate?'#c0a86255':'#050807';ctx.fillRect(458,74,84,82);ctx.fillStyle='#cdb97e';ctx.font='28px Georgia';ctx.textAlign='center';ctx.fillText(state.gate?'✦':'',500,118);}
+function loop(){update();draw();}
+function toast(text){let t=document.getElementById('toast');t.textContent=text;t.classList.add('show');clearTimeout(t.timer);t.timer=setTimeout(()=>t.classList.remove('show'),2200);}
+function collect(name){document.querySelectorAll('.slot.empty')[0]?.classList.remove('empty');let slot=document.querySelector('.slot.empty')||null;}
+function interact(){if(!near)return;let o=near,panel=document.getElementById('panel');
+ if(o.type==='pedestal'){if(!state[o.id]){state[o.id]=true;let slots=[...document.querySelectorAll('.slot')];for(let s of slots){if(s.classList.contains('empty')){s.classList.remove('empty');s.innerHTML=o.icon+'<span>'+o.name.replace(' Sigil','').replace(' Fragment','')+'</span>';break}} toast(o.name+' recovered');updateObjective();}else{toast(o.name+' already recovered');}}
+ if(o.type==='rune'){panelTitle.text='';let wall=o.id==='wallSun'?'First Dawn':'Silver Watch';let text=o.id==='wallSun'?'“When the sun opens the eastern eye, the first star will show the way.”':'“When night is mirrored in the western seal, no shadow may turn the key.”';showPanel(wall,text);}
+ if(o.type==='tablet'){showPanel('Tablet of the First Stars','Three relics bear the names of heaven: SUN for the day, MOON for the night, and EYE for the one who watches between.');}
+ if(o.type==='gate'){if(state.sun&&state.moon&&state.eye){state.gate=true;showPanel('Celestial Gate — AWAKENED','The ancient star map unfolds. Beyond this threshold, the temple has remembered its name.','Victory! The Sleeping Archive is yours.');document.getElementById('objectiveText').textContent='Archive discovered — journey complete';toast('THE SECRETS HAVE AWOKEN');}else showPanel('Celestial Gate','The door bears three hollow constellations. It requires the Sun Sigil, Moon Sigil, and Eye Fragment.');}}
+function showPanel(title,text,extra){document.getElementById('panelTitle').textContent=title;document.getElementById('panelText').textContent=text+(extra?'\n\n'+extra:'');document.getElementById('panel').classList.add('show');}
+function updateObjective(){let count=[state.sun,state.moon,state.eye].filter(Boolean).length;if(count<3)document.getElementById('objectiveText').textContent=`Recover the relics — ${count} of 3 found`;else document.getElementById('objectiveText').textContent='Return to the Celestial Gate';}
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.getElementById('begin').onclick=()=>{document.getElementById('start').classList.add('hide');started=true;toast('Search the archive');};
+document.getElementById('panelClose').onclick=()=>document.getElementById('panel').classList.remove('show');
+loop();
+</script>
+</body>
+</html>
