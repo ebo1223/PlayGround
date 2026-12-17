@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101510">
+<title>Golden Adventure — The Sunken Temple</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,700;9..144,800&display=swap');
+:root{color-scheme:dark;--ink:#f4f0e5;--muted:#a9aa93;--gold:#edbd58;--green:#18231b;--panel:#1b281f;--line:#364538}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 30%,#28382a 0,#172219 48%,#101610 100%);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;overflow-x:hidden}.grain{position:fixed;inset:0;pointer-events:none;opacity:.13;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E")}main{max-width:1120px;padding:24px 28px 34px;margin:auto}.topbar{height:44px;display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}.brand{display:flex;align-items:center;gap:11px;font-size:12px;letter-spacing:.18em;font-weight:700;text-transform:uppercase}.brand-mark{width:30px;height:30px;display:grid;place-items:center;border:1px solid #816c3b;border-radius:50%;color:var(--gold);font-size:17px}.status{font:11px 'DM Mono',monospace;color:#c7c7af;letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:9px}.live-dot{height:7px;width:7px;border-radius:50%;background:#a6c38a;box-shadow:0 0 12px #a6c38a}.hero{text-align:center;margin:0 auto 25px;max-width:700px}.eyebrow{font:11px 'DM Mono',monospace;letter-spacing:.23em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;justify-content:center;gap:12px}.eyebrow:before,.eyebrow:after{content:'';height:1px;width:34px;background:#806d45}.hero h1{font:800 clamp(38px,6vw,66px)/.98 'Fraunces',Georgia,serif;letter-spacing:-.04em;margin:12px 0 9px}.hero h1 span{color:var(--gold);font-style:italic}.hero p{margin:0;color:#b8bcaa;font-size:14px;letter-spacing:.015em}.game-shell{max-width:900px;margin:auto;padding:13px;border:1px solid #4b5845;background:linear-gradient(145deg,#29362b,#202b22 70%);box-shadow:0 22px 80px #080d09aa,0 0 0 5px #111a13;border-radius:14px}.game-top{height:43px;display:flex;justify-content:space-between;align-items:center;padding:0 8px 11px}.level{display:flex;align-items:center;gap:10px;font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:#e5e0d1;font-weight:700}.level-icon{color:var(--gold);font-size:17px}.round-label{font:10px 'DM Mono',monospace;color:#a8ad99;letter-spacing:.1em}.screen{position:relative;overflow:hidden;border:1px solid #677050;border-radius:7px;background:#17231b;line-height:0}.screen:after{content:'';pointer-events:none;position:absolute;inset:0;box-shadow:inset 0 0 60px #080e0b99}.screen canvas{display:block;width:100%;height:auto;aspect-ratio:544/352;image-rendering:pixelated}.bottom-row{display:flex;align-items:center;justify-content:space-between;padding:12px 7px 3px}.objective{color:#c4c6b7;font-size:12px;display:flex;gap:9px;align-items:center}.objective b{color:var(--gold);font:500 12px 'DM Mono',monospace}.key-hint{font:10px 'DM Mono',monospace;color:#909989;letter-spacing:.05em}.key{display:inline-block;padding:3px 5px;border:1px solid #56604e;border-radius:3px;color:#d9d7c8;margin:0 2px}.under{max-width:900px;display:flex;justify-content:space-between;align-items:center;margin:20px auto 0;color:#aeb39f;font-size:11px}.relics{display:flex;align-items:center;gap:7px}.coin{width:14px;height:14px;border:1px solid #dfb958;background:radial-gradient(circle at 34% 30%,#fff0a9,#c88e24 70%);border-radius:50%;box-shadow:0 0 9px #dbad4933}.coin.empty{opacity:.17;box-shadow:none}.tip{font:10px 'DM Mono',monospace;letter-spacing:.06em}.controls{display:none;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,42px);gap:5px;margin:12px auto 2px;justify-content:center}.controls button{border:1px solid #55644d;color:#e8e4d7;background:#2c3a2d;border-radius:8px;font-size:18px;touch-action:manipulation}.controls button:active{background:#657744;transform:scale(.96)}.controls button:nth-child(1){grid-column:2}.controls button:nth-child(2){grid-column:1;grid-row:2}.controls button:nth-child(3){grid-column:2;grid-row:2}.controls button:nth-child(4){grid-column:3;grid-row:2}.overlay{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:linear-gradient(#101810a8,#101810d9);line-height:normal;text-align:center;padding:20px}.overlay[hidden]{display:none}.dialog{max-width:340px}.seal{margin:0 auto 13px;width:47px;height:47px;border:1px solid #bd984c;border-radius:50%;display:grid;place-items:center;color:#f0c75d;font-size:23px;box-shadow:0 0 24px #d4a84224}.dialog .small{font:10px 'DM Mono',monospace;letter-spacing:.18em;color:#e0bb61;text-transform:uppercase}.dialog h2{font:700 29px 'Fraunces',Georgia,serif;margin:8px 0}.dialog p{font-size:13px;line-height:1.55;color:#d0d1c1;margin:0 auto 17px}.play{border:0;border-radius:4px;padding:12px 23px;background:#e8bb5d;color:#182016;font:700 11px 'DM Sans',sans-serif;letter-spacing:.13em;text-transform:uppercase;cursor:pointer;box-shadow:0 4px 20px #cf9f3c30}.play:hover{background:#f2cf7d;transform:translateY(-1px)}footer{max-width:900px;margin:22px auto 0;text-align:center;font:9px 'DM Mono',monospace;color:#788270;letter-spacing:.12em;text-transform:uppercase}@media(max-width:650px){main{padding:14px 12px 24px}.topbar{margin-bottom:20px}.status{font-size:9px}.hero{margin-bottom:18px}.hero p{font-size:12px}.game-shell{padding:8px;border-radius:10px}.game-top{height:37px}.round-label{font-size:9px}.screen canvas{min-height:210px}.bottom-row{align-items:flex-start;gap:5px;padding-top:10px}.objective{font-size:10px;gap:5px}.key-hint{max-width:150px;text-align:right;font-size:9px}.under{margin-top:13px}.tip{font-size:8px}.controls{display:grid}footer{margin-top:17px}}@media(max-width:370px){.hero h1{font-size:38px}.brand{font-size:10px}.key-hint{max-width:115px}.game-top{padding-left:2px;padding-right:2px}}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<main>
+  <header class="topbar"><div class="brand"><span class="brand-mark">✦</span> Field Notes <span style="color:#7d896f">/</span> No. 08</div><div class="status"><i class="live-dot"></i> Expedition in progress</div></header>
+  <section class="hero"><div class="eyebrow">A small temple, a big legend</div><h1>Golden <span>Adventure</span></h1><p>Recover the lost sunstones. Find your way out before the guardians do.</p></section>
+  <section class="game-shell" aria-label="Golden Adventure game">
+    <div class="game-top"><div class="level"><span class="level-icon">✧</span> The Sunken Temple</div><div class="round-label">CHAPTER I &nbsp;·&nbsp; 01 / 03</div></div>
+    <div class="screen"><canvas id="game" width="544" height="352" aria-label="Temple maze game board"></canvas><div class="overlay" id="overlay"><div class="dialog"><div class="seal">✦</div><div class="small" id="dialogKicker">Your map is ready</div><h2 id="dialogTitle">The temple awaits.</h2><p id="dialogText">Gather all eight sunstones, then reach the jade arch. Keep clear of the temple guardians.</p><button class="play" id="play">Begin expedition &nbsp;→</button></div></div></div>
+    <div class="bottom-row"><div class="objective">☼ <span>Sunstones</span> <b id="count">0 / 8</b> <span style="color:#6e786a">·</span> <span>Hearts</span> <b id="hearts">♥♥♥</b></div><div class="key-hint"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> OR ARROWS &nbsp; MOVE</div></div>
+    <div class="controls" aria-label="Touch movement controls"><button data-dir="up" aria-label="Move up">↑</button><button data-dir="left" aria-label="Move left">←</button><button data-dir="down" aria-label="Move down">↓</button><button data-dir="right" aria-label="Move right">→</button></div>
+  </section>
+  <div class="under"><div class="relics" id="relics" aria-label="Eight sunstones remaining"></div><div class="tip">A &nbsp;QUIET &nbsp;KIND &nbsp;OF &nbsp;COURAGE</div></div>
+  <footer>Move with care · The old stones remember every step</footer>
+</main>
+<script>
+(() => {
+  const canvas = document.querySelector('#game');
+  const ctx = canvas.getContext('2d');
+  const overlay = document.querySelector('#overlay');
+  const title = document.querySelector('#dialogTitle');
+  const kicker = document.querySelector('#dialogKicker');
+  const copy = document.querySelector('#dialogText');
+  const button = document.querySelector('#play');
+  const countEl = document.querySelector('#count');
+  const heartsEl = document.querySelector('#hearts');
+  const relicsEl = document.querySelector('#relics');
+  const tile = 32, cols = 17, rows = 11;
+  const map = [
+    '#################',
+    '#.......#.......#',
+    '#...............#',
+    '#..##......##...#',
+    '#...............#',
+    '#......#........#',
+    '#......#........#',
+    '#.............#.#',
+    '#...##..........#',
+    '#...............#',
+    '#################'
+  ];
+  const initialCoins = [[3,1],[6,2],[13,2],[2,5],[11,4],[4,8],[13,8],[15,5]];
+  const guards = [{x:5,y:2,axis:'x',min:4,max:7,dir:1},{x:11,y:7,axis:'x',min:9,max:13,dir:-1},{x:3,y:6,axis:'y',min:4,max:8,dir:1}];
+  const hero = {x:1,y:1};
+  let coins = [], lives = 3, playing = false, won = false, lastStep = 0, lastGuard = 0, guardBeat = 470;
+  for (let i=0;i<8;i++){const span=document.createElement('i');span.className='coin empty';span.setAttribute('aria-hidden','true');relicsEl.append(span)}
+  function reset(){hero.x=1;hero.y=1;coins=initialCoins.map(([x,y])=>({x,y,taken:false}));guards[0].x=5;guards[0].dir=1;guards[1].x=11;guards[1].dir=-1;guards[2].y=6;guards[2].dir=1;lives=3;won=false;updateHud();draw()}
+  function updateHud(){const got=coins.filter(c=>c.taken).length;countEl.textContent=`${got} / 8`;heartsEl.textContent='♥'.repeat(lives)+'♡'.repeat(3-lives);[...relicsEl.children].forEach((el,i)=>el.classList.toggle('empty',i>=got));relicsEl.setAttribute('aria-label',`${8-got} sunstones remaining`)}
+  function wall(x,y){return x<0||y<0||x>=cols||y>=rows||map[y][x]==='#'}
+  function start(){reset();playing=true;overlay.hidden=true;canvas.focus();lastStep=0;lastGuard=performance.now()}
+  function end(success){playing=false;won=success;overlay.hidden=false;kicker.textContent=success?'The temple remembers':'A narrow escape';title.textContent=success?'A legend is born.':'The stones can wait.';copy.textContent=success?'All eight sunstones are yours. The jade arch opens, and the old temple lets you go.':'The guardians caught your trail. Take a breath, then try the expedition again.';button.textContent=success?'Play again  →':'Try again  →'}
+  function move(dx,dy){if(!playing)return;const now=performance.now();if(now-lastStep<115)return;lastStep=now;const nx=hero.x+dx,ny=hero.y+dy;if(wall(nx,ny))return;hero.x=nx;hero.y=ny;for(const c of coins)if(!c.taken&&c.x===nx&&c.y===ny){c.taken=true;updateHud()}if(coins.every(c=>c.taken)&&nx===15&&ny===9){updateHud();draw();end(true);return}for(const g of guards)if(g.x===nx&&g.y===ny)hit();draw()}
+  function hit(){lives--;hero.x=1;hero.y=1;updateHud();if(lives<=0)end(false)}
+  function moveGuard(){for(const g of guards){const p=g.axis==='x'?'x':'y';g[p]+=g.dir;if(g[p]>=g.max||g[p]<=g.min)g.dir*=-1;if(g.x===hero.x&&g.y===hero.y)hit()}}
+  function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+  function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#19271d';ctx.fillRect(0,0,canvas.width,canvas.height);
+    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const px=x*tile,py=y*tile;if(map[y][x]==='#'){ctx.fillStyle=((x+y)%2)?'#344536':'#3b4b3b';ctx.fillRect(px,py,tile,tile);ctx.fillStyle='#56634a';ctx.fillRect(px+2,py+2,tile-4,2);ctx.fillStyle='#2c3b30';ctx.fillRect(px+3,py+tile-5,tile-6,3);if((x*3+y*7)%5===0){ctx.fillStyle='#77805b';ctx.fillRect(px+8,py+10,3,3)}}else{ctx.fillStyle=((x+y)%2)?'#233629':'#263a2d';ctx.fillRect(px,py,tile,tile);ctx.fillStyle='#304433';ctx.fillRect(px+2,py+2,1,1);if((x*7+y*11)%13===0){ctx.fillStyle='#42543d';ctx.fillRect(px+17,py+21,2,2)}}}
+    // Soft lantern pools around the explorer and exit.
+    const light=ctx.createRadialGradient(hero.x*tile+16,hero.y*tile+16,5,hero.x*tile+16,hero.y*tile+16,106);light.addColorStop(0,'#eab95416');light.addColorStop(1,'#eab95400');ctx.fillStyle=light;ctx.fillRect(0,0,canvas.width,canvas.height);
+    const got=coins.filter(c=>c.taken).length;const ex=15*tile,ey=9*tile;ctx.fillStyle=got===8?'#d5af52':'#526148';ctx.beginPath();ctx.roundRect(ex+6,ey+5,20,27,[10,10,3,3]);ctx.fill();ctx.fillStyle=got===8?'#ffe195':'#7e8d69';ctx.beginPath();ctx.arc(ex+16,ey+12,5,Math.PI,0);ctx.lineTo(ex+21,ey+26);ctx.lineTo(ex+11,ey+26);ctx.fill();ctx.fillStyle='#19251b';ctx.beginPath();ctx.arc(ex+16,ey+17,2,0,Math.PI*2);ctx.fill();
+    for(const c of coins)if(!c.taken){const cx=c.x*tile+16,cy=c.y*tile+16;ctx.save();ctx.shadowColor='#f3c75e';ctx.shadowBlur=13;ctx.fillStyle='#efc15a';ctx.beginPath();ctx.arc(cx,cy,7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fff0a6';ctx.beginPath();ctx.arc(cx-2,cy-2,2,0,Math.PI*2);ctx.fill();ctx.restore()}
+    for(const g of guards){const gx=g.x*tile+16,gy=g.y*tile+16;ctx.save();ctx.shadowColor='#ee8851';ctx.shadowBlur=11;ctx.fillStyle='#c7774b';ctx.beginPath();ctx.arc(gx,gy+1,10,Math.PI,0);ctx.lineTo(gx+8,gy+8);ctx.quadraticCurveTo(gx,gy+14,gx-8,gy+8);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fff0c8';ctx.fillRect(gx-5,gy-1,3,3);ctx.fillRect(gx+2,gy-1,3,3);ctx.fillStyle='#473027';ctx.fillRect(gx-4,gy,1,2);ctx.fillRect(gx+3,gy,1,2);ctx.restore()}
+    const hx=hero.x*tile+16,hy=hero.y*tile+16;ctx.save();ctx.shadowColor='#ffe07d';ctx.shadowBlur=14;ctx.fillStyle='#f0cb73';ctx.beginPath();ctx.arc(hx,hy+1,9,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#8c5c37';ctx.beginPath();ctx.arc(hx,hy-2,8,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle='#f1ddbd';ctx.fillRect(hx-4,hy,2,3);ctx.fillRect(hx+2,hy,2,3);ctx.fillStyle='#3e3426';ctx.fillRect(hx-3,hy+1,1,1);ctx.fillRect(hx+3,hy+1,1,1);ctx.restore();
+    if(got<8){ctx.fillStyle='#f2e8ccaa';ctx.font='10px monospace';ctx.fillText('✦  '+got+'/8',9,16)}else{ctx.fillStyle='#f4d57d';ctx.font='10px monospace';ctx.fillText('THE ARCH IS OPEN',9,16)}
+  }
+  document.addEventListener('keydown',e=>{const key=e.key.toLowerCase();const dirs={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]};if(dirs[key]){e.preventDefault();move(...dirs[key])}if(key==='enter'&&!playing)start()});
+  document.querySelectorAll('[data-dir]').forEach(btn=>{const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};let timer;const action=()=>move(...dirs[btn.dataset.dir]);btn.addEventListener('pointerdown',e=>{e.preventDefault();action();timer=setInterval(action,135)});for(const type of ['pointerup','pointerleave','pointercancel'])btn.addEventListener(type,()=>clearInterval(timer))});
+  button.addEventListener('click',start);
+  let frame=0;function loop(now){if(playing&&now-lastGuard>guardBeat){lastGuard=now;moveGuard();draw()}frame=requestAnimationFrame(loop)}
+  reset();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
