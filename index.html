@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Hidden Realms</title>
+  <style>
+    :root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07130f;font-family:Georgia,'Times New Roman',serif}canvas{display:block;width:100vw;height:100vh;touch-action:none}
+    .ui{position:fixed;inset:0;pointer-events:none}.topbar{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:min(680px,calc(100% - 40px));display:flex;justify-content:space-between;align-items:flex-start}
+    .brand{letter-spacing:.22em;color:#dccb9b;font-size:13px;text-shadow:0 2px 8px #000}.brand b{display:block;font-size:27px;letter-spacing:.08em;color:#f2dfaa;font-weight:normal;margin-top:-2px}.stats{display:flex;gap:10px}.pill{height:37px;min-width:84px;padding:8px 12px;border:1px solid rgba(220,203,155,.22);border-radius:22px;background:rgba(4,20,15,.72);box-shadow:inset 0 0 20px rgba(211,177,99,.04);color:#cbb98b;font-size:11px;letter-spacing:.12em;text-align:center}.pill strong{display:block;font-size:16px;letter-spacing:.04em;color:#f4e4ae;line-height:16px}
+    .titleCard{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:#f0deb0;transition:.5s;pointer-events:auto}.titleCard.hidden{opacity:0;transform:translate(-50%,-46%) scale(.96);pointer-events:none}.eyebrow{font-size:12px;letter-spacing:.38em;color:#91aa89;margin-bottom:12px}.titleCard h1{font-size:clamp(48px,8vw,92px);line-height:.82;margin:0;font-weight:normal;text-shadow:0 8px 32px #000}.titleCard h1 em{display:block;font-size:.35em;letter-spacing:.32em;margin-top:22px;color:#cbbb86;font-style:normal}.titleCard p{max-width:420px;margin:24px auto 20px;font-size:15px;line-height:1.7;color:#b9c1a5}.button{border:1px solid #b9a76f;border-radius:2px;background:rgba(10,31,23,.88);color:#f1dfaa;padding:13px 28px;font-family:Georgia,serif;font-size:12px;letter-spacing:.18em;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 0 18px rgba(226,199,126,.05);pointer-events:auto}.button:hover{background:#1a382b}
+    .bottom{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;color:#9dab91;font-size:11px;letter-spacing:.12em}.orbCount{width:38px;height:38px;border:1px solid rgba(220,203,155,.28);border-radius:50%;display:grid;place-items:center;color:#f2d98e;font-size:14px;background:rgba(5,20,14,.75)}
+    .toast{position:absolute;left:50%;bottom:86px;transform:translate(-50%,12px);padding:10px 16px;border:1px solid rgba(220,203,155,.18);background:rgba(5,20,14,.84);color:#d9c997;font-size:12px;letter-spacing:.08em;opacity:0;transition:.25s}.toast.show{opacity:1;transform:translate(-50%,0)}
+  </style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="ui">
+  <div class="topbar">
+    <div class="brand">THE<b>HIDDEN REALMS</b></div>
+    <div class="stats"><div class="pill">FIND<span id="found">0 / 5</span></div><div class="pill">LIGHT<strong id="light">100%</strong></div></div>
+  </div>
+  <div class="titleCard" id="titleCard">
+    <div class="eyebrow">AN ANCIENT FOREST WAITS</div>
+    <h1>Hidden <em>Realms</em></h1>
+    <p>Seek the five luminous spirits concealed beneath the old trees. Move with the arrow keys or drag across the forest.</p>
+    <button class="button" id="start">ENTER THE REALM</button>
+  </div>
+  <div class="bottom"><span>WANDER</span><div class="orbCount" id="orbCount">0</div><span>DISCOVER</span></div>
+  <div class="toast" id="toast">A spirit stirs in the hidden grove</div>
+</div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,DPR=1; function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)} addEventListener('resize',resize);resize();
+const rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let playing=false,won=false,keys={},time=0,last=performance.now(),found=0,light=100;
+const player={x:.5,y:.62,r:9};
+let spirits=[],particles=[],fireflies=[];
+function makeWorld(){
+  spirits=[]; for(let i=0;i<5;i++){let edge=i%2?rand(.12,.43):rand(.57,.88);spirits.push({x:edge,y:rand(.18,.78),got:false,phase:rand(0,6.28)})}
+  fireflies=[];for(let i=0;i<55;i++)fireflies.push({x:rand(0,1),y:rand(.08,.9),phase:rand(0,6),s:rand(.3,1)});
+}
+makeWorld();
+function drawBg(t){
+  let g=ctx.createRadialGradient(W*.5,H*.58,30,W*.5,H*.55,Math.max(W,H)*.68);g.addColorStop(0,'#18382a');g.addColorStop(.55,'#0d251c');g.addColorStop(1,'#020806');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(224,211,143,.035)';ctx.beginPath();ctx.moveTo(W*.5,H*.9);ctx.lineTo(W*.5-170,H*.08);ctx.lineTo(W*.5+170,H*.08);ctx.closePath();ctx.fill();
+  // distant trunks
+  for(let i=-5;i<35;i++){let x=i*(W/27)+Math.sin(i*4)*12;let w=18+(i%7)*7;ctx.fillStyle=i%2?'#09150f':'#0b1912';ctx.beginPath();ctx.moveTo(x-w*.3,H);ctx.quadraticCurveTo(x-w*.45,H*.5,x-w*.2,-20);ctx.lineTo(x+w*.55,-20);ctx.quadraticCurveTo(x+w*.3,H*.55,x+w*.4,H);ctx.fill();}
+  // ground mist
+  for(let i=0;i<5;i++){let y=H*(.32+i*.14);ctx.strokeStyle=`rgba(180,198,159,${.025-i*.002})`;ctx.lineWidth=18+i*5;ctx.beginPath();ctx.moveTo(-30,y+Math.sin(t*.0002+i)*15);ctx.bezierCurveTo(W*.25,y-30,W*.65,y+25,W+30,y-10);ctx.stroke()}
+}
+function tree(x,y,scale,alpha=1){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.globalAlpha=alpha;
+  ctx.fillStyle='#090f0b';ctx.beginPath();ctx.moveTo(-38,155);ctx.quadraticCurveTo(-25,20,-18,-60);ctx.quadraticCurveTo(-5,-92,6,-60);ctx.quadraticCurveTo(18,35,40,155);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#1a2518';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,-20);ctx.quadraticCurveTo(-48,-70,-75,-115);ctx.moveTo(-5,-55);ctx.quadraticCurveTo(45,-80,75,-125);ctx.stroke();
+  for(let j=0;j<8;j++){let ang=j/8*Math.PI*2,rx=rand(0,0);ctx.fillStyle=j%2?'#102216':'#14291b';ctx.beginPath();ctx.ellipse(Math.cos(ang)*48,Math.sin(ang)*25-95,58,38,ang,.0,Math.PI*2);ctx.fill()};ctx.restore();
+}
+function drawWorld(t){drawBg(t);
+  // fog and midground
+  for(let i=0;i<9;i++){let x=(i*137+31)%W, y=H*(.18+(i%5)*.15);tree(x,y,.45+i%3*.12,.72)}
+  for(const f of fireflies){let x=f.x*W+Math.sin(t*.0007+f.phase)*12,y=f.y*H+Math.cos(t*.0009+f.phase)*8,a=.25+.25*Math.sin(t*.002*f.s+f.phase);ctx.fillStyle=`rgba(205,224,133,${a})`;ctx.beginPath();ctx.arc(x,y,1.4*f.s,0,7);ctx.fill()}
+  for(const s of spirits){if(s.got)continue;let x=s.x*W,y=s.y*H,p=10+Math.sin(t*.002+s.phase)*4;let rg=ctx.createRadialGradient(x,y,0,x,y,40+p);rg.addColorStop(0,'rgba(239,226,157,.38)');rg.addColorStop(.25,'rgba(169,210,130,.12)');rg.addColorStop(1,'rgba(169,210,130,0)');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(x,y,40+p,0,7);ctx.fill();ctx.fillStyle='#e9dda2';ctx.beginPath();ctx.arc(x,y,3.5,0,7);ctx.fill();}
+  // player
+  let px=player.x*W,py=player.y*H;let lg=ctx.createRadialGradient(px,py,5,px,py,130-light*.35);lg.addColorStop(0,'rgba(224,211,138,.13)');lg.addColorStop(.7,'rgba(224,211,138,.03)');lg.addColorStop(1,'rgba(224,211,138,0)');ctx.fillStyle=lg;ctx.beginPath();ctx.arc(px,py,130-light*.35,0,7);ctx.fill();
+  ctx.fillStyle='#cbbb7b';ctx.beginPath();ctx.arc(px,py,4,0,7);ctx.fill();ctx.strokeStyle='rgba(223,210,160,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(px,py,12+Math.sin(t*.003)*2,0,7);ctx.stroke();
+  // foreground framing
+  tree(-20,H*.68,.9,1);tree(W+20,H*.72,.95,1);
+}
+function toast(msg){let el=document.getElementById('toast');el.text=msg;el.textContent=msg;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),1800)}
+function update(dt){if(!playing||won)return;let sp=dt*.00028;let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);let len=Math.hypot(dx,dy)||1;player.x=clamp(player.x+dx/len*sp,.04,.96);player.y=clamp(player.y+dy/len*sp,.12,.88);
+  for(const s of spirits){if(!s.got&&Math.hypot(s.x-player.x,(s.y-player.y)*W/H)<.055){s.got=true;found++;document.getElementById('found').textContent=found+' / 5';document.getElementById('orbCount').textContent=found;light=Math.min(100,light+12);toast(found===5?'The final spirit awakens':'A spirit has answered your call');if(found===5){won=true;setTimeout(()=>{toast('The Hidden Realm remembers your name');document.querySelector('.eyebrow').textContent='THE FOREST IS WHOLE';document.querySelector('.titleCard h1').innerHTML='Realm <em>Awakened</em>';document.querySelector('.titleCard p').textContent='All five spirits are free. The old paths shine once more beneath the trees.';document.querySelector('#start').textContent='WANDER AGAIN';document.getElementById('titleCard').classList.remove('hidden')},1300)}}}
+  light=Math.max(35,light-dt*.0018);document.getElementById('light').textContent=Math.round(light)+'%';
+}
+function loop(t){let dt=Math.min(40,t-last);last=t;time=t;update(dt);drawWorld(t);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function startGame(){playing=true;won=false;if(found===5){found=0;light=100;makeWorld();document.getElementById('found').textContent='0 / 5';document.getElementById('orbCount').textContent='0'}document.getElementById('titleCard').classList.add('hidden')}
+document.getElementById('start').onclick=startGame;
+addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.prevent.preventDefault?.()});addEventListener('keyup',e=>keys[e.key]=false);
+let dragging=false;canvas.addEventListener('pointerdown',e=>{dragging=true;canvas.setPointerCapture(e.pointerId);startGame();move(e)});canvas.addEventListener('pointermove',e=>{if(dragging)move(e)});canvas.addEventListener('pointerup',()=>dragging=false);
+function move(e){if(!playing)return;player.x=clamp(e.clientX/W,.04,.96);player.y=clamp(e.clientY/H,.12,.88)}
+</script>
+</body>
+</html>
