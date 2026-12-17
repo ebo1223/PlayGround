@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+  <title>Asphalt Legends</title>
+  <style>
+    :html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#06090d;font-family:Arial,Helvetica,sans-serif;user-select:none}
+    body{touch-action:none}.app{position:relative;width:100%;height:100%;overflow:hidden}
+    canvas{display:block;width:100%;height:100%;background:#4da0a8}
+    .topbar{position:absolute;top:0;left:0;width:100%;height:86px;background:linear-gradient(180deg,rgba(7,10,15,.95),rgba(7,10,15,.35),transparent);display:flex;justify-content:space-between;align-items:flex-start;padding:18px 28px;box-sizing:border-box;color:white;pointer-events:none}
+    .brand{font-size:22px;font-weight:950;font-style:italic;letter-spacing:-1px;text-shadow:0 2px 6px #000}.brand b{color:#ffb20d}.rank{font-size:10px;letter-spacing:2px;color:#aab8c6;margin-top:4px}.meter{position:absolute;left:50%;transform:translateX(-50%);top:18px;text-align:center}.lap{font-size:11px;letter-spacing:3px;color:#b7c5d2}.position{font-size:28px;font-weight:900;font-style:italic}.position span{font-size:13px;color:#aab8c6}.coins{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800}.coin{width:18px;height:18px;border:2px solid #ffd76a;border-radius:50%;background:#f4a900;box-shadow:0 0 10px #f4a900}
+    .leftui{position:absolute;left:24px;bottom:72px;color:white;text-shadow:0 2px 5px #000}.speed{font-size:58px;font-weight:950;font-style:italic;line-height:.9}.speed small{font-size:14px;color:#becbd7}.gear{margin-top:8px;font-size:12px;color:#dce6ef}.nitro{width:190px;height:8px;border:1px solid rgba(255,255,255,.5);transform:skewX(-20deg);margin-top:10px;background:rgba(0,0,0,.35)}.nitro i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#28e6ff,#3a77ff);box-shadow:0 0 12px #43cbff}
+    .racefinish{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,8,13,.72);backdrop-filter:blur(5px);color:white}.racefinish.show{display:flex}.panel{text-align:center;transform:skewY(-1deg)}.panel h1{font-size:52px;line-height:.9;margin:0 0 12px;font-style:italic;text-transform:uppercase}.panel h1 span{color:#ffbe1a}.panel p{color:#c7d2dc}.panel button{border:0;background:linear-gradient(135deg,#ffb000,#ff5b12);color:white;padding:16px 38px;font-size:15px;font-weight:900;font-style:italic;transform:skewX(-8deg);cursor:pointer;box-shadow:0 10px 30px rgba(255,91,18,.25)}
+    .countdown{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:white;font-size:120px;font-weight:950;font-style:italic;text-shadow:0 8px 25px #000;pointer-events:none}
+    .controls{position:absolute;left:0;bottom:0;width:100%;height:130px;pointer-events:none}.control{position:absolute;bottom:28px;width:68px;height:68px;border:2px solid rgba(255,255,255,.35);border-radius:50%;color:white;font-size:24px;font-weight:bold;display:flex;align-items:center;justify-content:center;background:rgba(3,9,14,.35);pointer-events:auto}.control.left{left:20px}.control.right{left:98px}.control.boost{right:24px;width:78px;height:78px;border-color:#69dfff;color:#69dfff;box-shadow:inset 0 0 20px rgba(45,194,255,.18)}
+    @media(max-width:700px){.topbar{padding:12px 14px}.brand{font-size:17px}.meter{top:12px}.leftui{left:12px;bottom:118px}.speed{font-size:42px}.nitro{width:130px}.controls{height:120px}.control{bottom:18px}.control.left{left:12px}.control.right{left:88px}.panel h1{font-size:38px}}
+  </style>
+</head>
+<body><div class="app">
+  <canvas id="game"></canvas>
+  <div class="topbar"><div><div class="brand">ASPHALT <b>LEGENDS</b></div><div class="rank">RANK S1 • STREET CIRCUIT</div></div><div class="meter"><div class="lap" id="lap">LAP 1 / 3</div><div class="position" id="pos">1 <span>/ 6</span></div></div><div class="coins"><span class="coin"></span><span id="coins">2,450</span></div></div>
+  <div class="leftui"><div class="speed" id="speed">000 <small>KM/H</small></div><div class="gear">GEAR <span id="gear">1</span></div><div class="nitro"><i id="nitro"></i></div></div>
+  <div class="countdown" id="countdown">3</div>
+  <div class="controls"><div class="control left" id="left">‹</div><div class="control right" id="right">›</div><div class="control boost" id="boost">N₂O</div></div>
+  <div class="racefinish" id="finish"><div class="panel"><h1 id="result">Victory!<br><span>FINISH</span></h1><p id="reward">Race complete • +850 coins</p><button id="again">RACE AGAIN</button></div></div>
+</div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*DPR;c.height=H*DPR;c.style.width=W+'px';c.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const keys={left:false,right:false,boost:false};
+function bind(id,key){let el=document.getElementById(id);for(const n of ['pointerdown','touchstart'])el.addEventListener(n,e=>{e.prevent.preventDefault();keys[key]=true},{passive:false});for(const n of ['pointerup','pointercancel','pointerleave'])el.addEventListener(n,()=>keys[key]=false)}bind('left','left');bind('right','right');bind('boost','boost');
+addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if([' ','ArrowUp','w','W'].includes(e.key))keys.boost=true});addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false;if([' ','ArrowUp','w','W'].includes(e.key))keys.boost=false});
+let state='count',count=3,last=performance.now(),roadX=0,speed=0,nitro=100,progress=0,x=0,lap=1,coins=2450,finished=false;const racers=[{o:-.48,c:'#ff2c2c',p:-.06},{o:.52,c:'#f0d91f',p:.07},{o:-.34,c:'#40d4ff',p:.12},{o:.68,c:'#9b55ff',p:-.02},{o:.18,c:'#ff6b20',p:.15}];
+setInterval(()=>{if(state==='count'){count--;document.getElementById('countdown').textContent=count>0?count:'GO!';if(count<0){document.getElementById('countdown').style.display='none';state='race'} }},700);
+function poly(points,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fill()}
+function roundRect(x,y,w,h,r,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function drawBuilding(x,y,w,h,colors){roundRect(x,y,w,h,3,'#202936');for(let yy=y+12;yy<y+h-8;yy+=18)for(let xx=x+8;xx<x+w-5;xx+=16)if((xx+yy)%4<2)roundRect(xx,yy,7,9,1,colors[Math.floor((xx+yy)%3)])}
+function drawRoad(){const horizon=H*.31,curve=Math.sin(progress*.018)*W*.12+roadX*.08;const sky=ctx.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#74cbd3');sky.addColorStop(1,'#b9e4db');ctx.fillStyle=sky;ctx.fillRect(0,0,W,horizon+2);ctx.fillStyle='#2a3a38';ctx.beginPath();ctx.moveTo(0,horizon);ctx.lineTo(W,horizon);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+  // distant city
+  for(let i=-1;i<14;i++){let bx=i*90-W*.08+curve*.12;drawBuilding(bx,horizon-70-(i%3)*18,62,80+(i%3)*25,i%2?['#ffd4a1','#80a5aa','#c8dbb3']:['#ffefaa','#88aeb7','#6e999c'])}ctx.fillStyle='rgba(255,210,130,.32)';ctx.beginPath();ctx.arc(W*.72,horizon-50,38,0,7);ctx.fill();
+  // road trapezoid
+  const leftTop=W*.43+curve*.25,rightTop=W*.57+curve*.25;poly([[leftTop,horizon],[rightTop,horizon],[W*.82,H],[W*.18,H]],'#29343c');
+  // shoulders
+  poly([[leftTop,horizon],[leftTop-10,horizon],[W*.18,H],[W*.12,H]],'#e5e9df');poly([[rightTop,horizon],[rightTop+10,horizon],[W*.88,H],[W*.82,H]],'#e5e9df');
+  // asphalt bands
+  poly([[W*.18,H],[W*.12,H],[leftTop-10,horizon],[leftTop,horizon]],'#9c2c29');poly([[W*.82,H],[W*.88,H],[rightTop+10,horizon],[rightTop,horizon]],'#c7c8bd');
+  // perspective lane marks
+  for(let z=0;z<18;z++){let t=((z/18+progress*.003)%1);let y=horizon+(t*t)*(H-horizon);let width=(1-t)*W*.055+W*.008;let cx=W*.5+curve*(1-t*t)+roadX*(1-t)*.15;ctx.fillStyle=z%2?'rgba(230,235,227,.9)':'rgba(100,130,142,.15)';ctx.fillRect(cx-width*.5,y,width,3+10*t)}
+  // road-edge curbs alternating
+  for(let z=0;z<15;z++){let t=((z/15+progress*.004)%1),y=horizon+t*t*(H-horizon);let half=W*(.16*(t*t)+.07*(1-t));let cx=W*.5+curve*(1-t*t)+roadX*(1-t)*.15;roundRect(cx-half-18*(1-t),y,18*(1-t)+7,5+t*11,2,z%2?'#e43d31':'#f2f0df');roundRect(cx+half-1,y,18*(1-t)+7,5+t*11,2,z%2?'#f2f0df':'e43d31'.replace('e',''))}
+}
+function drawCar(sx,sy,scale,color,isPlayer=false){ctx.save();ctx.translate(sx,sy);ctx.scale(scale,scale);ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=18;ctx.shadowOffsetY=12;
+  // body
+  ctx.beginPath();ctx.moveTo(-42,28);ctx.quadraticCurveTo(-48,-18,-30,-48);ctx.lineTo(-20,-68);ctx.quadraticCurveTo(0,-80,20,-68);ctx.lineTo(30,-48);ctx.quadraticCurveTo(48,-18,42,28);ctx.quadraticCurveTo(0,42,-42,28);ctx.fillStyle=color;ctx.fill();ctx.shadowColor='transparent';
+  // glass
+  ctx.beginPath();ctx.moveTo(-22,-48);ctx.lineTo(-13,-64);ctx.quadraticCurveTo(0,-70,13,-64);ctx.lineTo(22,-48);ctx.lineTo(18,-25);ctx.lineTo(-18,-25);ctx.closePath();ctx.fillStyle='#132b36';ctx.fill();ctx.fillStyle='rgba(150,220,230,.35)';ctx.fillRect(-10,-61,20,5);
+  // hood and lights
+  ctx.beginPath();ctx.moveTo(-28,-22);ctx.quadraticCurveTo(0,-10,28,-22);ctx.lineTo(36,18);ctx.quadraticCurveTo(0,30,-36,18);ctx.closePath();ctx.fillStyle=isPlayer?'#ffcf25':color;ctx.globalAlpha=.22;ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle='#ffefce';ctx.beginPath();ctx.ellipse(-29,-5,7,4,0,0,7);ctx.ellipse(29,-5,7,4,0,0,7);ctx.fill();ctx.fillStyle='#111';ctx.fillRect(-38,20,18,9);ctx.fillRect(20,20,18,9);ctx.fillStyle='#ff302b';ctx.fillRect(-27,35,12,5);ctx.fillRect(15,35,12,5);
+  // spoiler
+  ctx.fillStyle='#111820';ctx.fillRect(-45,30,90,7);ctx.fillRect(-38,25,7,8);ctx.fillRect(31,25,7,8);ctx.restore()
+}
+function update(dt){if(state==='race'){const acc=keys.boost&&nitro>0?.7:.28;speed=Math.min(keys.boost&&nitro>0?260:220,speed+acc*dt*.06);if(!keys.boost)speed=Math.max(155,speed-dt*.008);if(keys.boost&&nitro>0){nitro=Math.max(0,nitro-dt*.025)}else nitro=Math.min(100,nitro+dt*.012);if(keys.left)x-=dt*.0009*(.8+speed/220);if(keys.right)x+=dt*.0009*(.8+speed/220);x=Math.max(-.72,Math.min(.72,x));roadX+=(x-roadX)*dt*.002;progress+=speed*dt*.001*4;lap=Math.min(3,Math.floor(progress/180)+1);if(progress>=540&&state==='race')finishRace();}else if(state==='count'){speed=Math.max(0,speed-dt*.02)}
+  document.getElementById('speed').innerHTML=String(Math.round(speed)).padStart(3,'0')+' <small>KM/H</small>';document.getElementById('gear').textContent=Math.min(6,Math.max(1,Math.ceil(speed/45)));document.getElementById('nitro').style.width=nitro+'%';document.getElementById('lap').textContent='LAP '+lap+' / 3'}
+function finishRace(){state='finished';coins+=850;document.getElementById('coins').textContent=coins.toLocaleString();document.getElementById('finish').classList.add('show')}
+document.getElementById('again').onclick=()=>{state='count';count=3;speed=0;nitro=100;progress=0;x=0;lap=1;roadX=0;document.getElementById('countdown').style.display='flex';document.getElementById('countdown').textContent='3';document.getElementById('finish').classList.remove('show');setTimeout(()=>count=2,700)};
+function loop(now){let dt=Math.min(32,now-last);last=now;update(dt);drawRoad();let horizon=H*.31;
+  // racers in lane order
+  for(let i=0;i<racers.length;i++){let r=racers[i];let sin=(Math.sin(progress*.012+i*2)*.12);let lane=r.o+sin+r.p*Math.sin(progress*.002+i);let z=(.2+((i*.19+progress*.001)%1))*H*.65;let sy=horizon+z*.35;let cx=W*.5+lane*(W*.32*(.35+z/H*.7))+roadX*.25*(1-z/H);let sc=.34+z/H*.55;if(sy<H*.76)drawCar(cx,sy,sc,r.c,false)}
+  drawCar(W*.5+x*W*.28,H*.78,Math.max(.75,Math.min(1.05,W/1000)), '#f5a800',true);
+  // speed streaks
+  if(state==='race'&&keys.boost&&nitro>0){ctx.strokeStyle='rgba(150,220,255,.35)';ctx.lineWidth=2;for(let i=0;i<18;i++){let a=(i*73+progress*5)%W;ctx.beginPath();ctx.moveTo(a,H*.38);ctx.lineTo(a+(a-W*.5)*.08,H*.9);ctx.stroke()}}
+  requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script></body></html>
