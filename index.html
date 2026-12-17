@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>World of Adventure</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game" width="1280" height="720" aria-label="World of Adventure game"></canvas>
+  <div id="ui">
+    <header>
+      <div class="brand"><span class="gem">◆</span><div><b>WORLD OF</b><strong>ADVENTURE</strong></div></div>
+      <div class="status">
+        <div class="level"><small>LEVEL</small><b id="level">1</b></div>
+        <div class="bars">
+          <div class="bar hp"><span id="hpText">HP 100 / 100</span><i id="hpBar"></i></div>
+          <div class="bar xp"><span id="xpText">XP 0 / 100</span><i id="xpBar"></i></div>
+        </div>
+      </div>
+    </header>
+    <aside id="quest">
+      <h3>QUEST LOG</h3>
+      <div id="questText"><b>Explore the Wilds</b><br><span>Visit the glowing beacon</span></div>
+      <div id="questProgress">0 / 1</div>
+    </aside>
+    <aside id="inventory">
+      <h3>INVENTORY</h3>
+      <div class="slots" id="slots"></div>
+    </aside>
+    <div id="controls"><b>WASD</b> MOVE <b>SPACE</b> ATTACK <b>1–3</b> POTIONS</div>
+    <div id="toast"></div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
