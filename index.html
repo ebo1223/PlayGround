@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Speed Kings</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="panel race-info">
+        <div class="label">LAP</div><div><span id="lap">1</span><span class="muted"> / 3</span></div>
+        <div class="label position-label">POSITION</div><div><span id="position">1</span><span class="muted"> / 6</span></div>
+      </div>
+      <div class="brand-mini">SPEED <b>KINGS</b></div>
+      <div class="panel speed-panel">
+        <div><span id="speed">0</span><small>KM/H</small></div>
+        <div class="nitro-line"><span>N₂O</span><div class="nitro-track"><i id="nitro"></i></div></div>
+      </div>
+    </div>
+    <div id="countdown"></div>
+    <div id="wrongway">WRONG WAY</div>
+  </div>
+
+  <aside id="menu" class="menu">
+    <div class="menu-card">
+      <div class="eyebrow">MIDNIGHT CIRCUIT • ROUND 01</div>
+      <h1>SPEED <span>KINGS</span></h1>
+      <p class="tagline">OWN THE NIGHT. RULE THE ROAD.</p>
+      <div class="car-grid">
+        <button class="car active" data-car="0"><div class="swatch orange"></div><strong>RAVEN GT</strong><small>BALANCED</small></button>
+        <button class="car" data-car="1"><div class="swatch cyan"></div><strong>PHANTOM R</strong><small>TOP SPEED</small></button>
+        <button class="car" data-car="2"><div class="swatch pink"></div><strong>VOLT RS</strong><small>QUICK</small></button>
+      </div>
+      <button id="start" class="start-button"><span>START RACE</span><b>›</b></button>
+      <div class="controls"><b>STEER</b> A / D &nbsp;&nbsp; <b>NITRO</b> SHIFT / SPACE</div>
+    </div>
+  </aside>
+
+  <div id="result" class="menu hidden">
+    <div class="menu-card result-card">
+      <div class="eyebrow">RACE COMPLETE</div>
+      <h1 id="result-title">VICTORY</h1>
+      <div class="results"><div><small>POSITION</small><b id="final-pos">1ST</b></div><div><small>BEST LAP</small><b id="best-lap">00:00.000</b></div></div>
+      <button id="again" class="start-button"><span>RACE AGAIN</span><b>›</b></button>
+    </div>
+  </div>
+
+  <div id="mobile-controls">
+    <button id="left" aria-label="Steer left">‹</button>
+    <button id="right" aria-label="Steer right">›</button>
+    <button id="boost" aria-label="Nitro">N₂O</button>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
