@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Forgotten Treasure</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23121510'/%3E%3Cpath d='M25 68h50L68 35 50 50 32 35z' fill='%23c8a85b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game" width="960" height="540" aria-label="The Forgotten Treasure game"></canvas>
+
+    <section id="title" class="overlay active">
+      <div class="title-card">
+        <p class="eyebrow">A LOST CHAMBER WAITS</p>
+        <h1>THE<br><span>FORGOTTEN</span><br>TREASURE</h1>
+        <p class="subtitle">The king's final vault was sealed for a reason.</p>
+        <button id="startBtn" class="primary">ENTER THE RUINS <b>→</b></button>
+        <div class="controls"><span>MOVE <kbd>WASD</kbd> / <kbd>ARROWS</kbd></span><span>ATTACK <kbd>SPACE</kbd></span><span>PAUSE <kbd>P</kbd></span></div>
+      </div>
+      <div class="title-emblem">♛</div>
+    </section>
+
+    <header id="hud">
+      <div class="brand">THE <strong>FORGOTTEN</strong><span>TREASURE</span></div>
+      <div class="hud-center">
+        <span class="seal">◆</span>
+        <div class="depth"><small>DEPTH</small><b id="depthText">I · ANTECHAMBER</b></div>
+      </div>
+      <div class="hud-right">
+        <div class="heartbox">HEART <span id="hearts">♥♥♥</span></div>
+        <button id="soundBtn" class="icon-btn" aria-label="Toggle sound">♪</button>
+        <button id="pauseBtn" class="icon-btn" aria-label="Pause">Ⅱ</button>
+      </div>
+    </header>
+
+    <aside id="quest">
+      <small>YOUR QUEST</small>
+      <p id="questText">Recover the three royal sigils</p>
+      <div id="sigils"><i></i><i></i><i></i></div>
+    </aside>
+
+    <div id="toast" class="toast"></div>
+
+    <section id="pauseMenu" class="overlay menu">
+      <div class="dialog">
+        <p class="eyebrow">THE RUINS REST</p>
+        <h2>PAUSED</h2>
+        <button id="resumeBtn" class="primary">CONTINUE</button>
+        <button id="restartPauseBtn" class="secondary">BEGIN AGAIN</button>
+      </div>
+    </section>
+
+    <section id="endScreen" class="overlay menu">
+      <div class="dialog">
+        <p id="endEyebrow" class="eyebrow">THE VAULT IS OPEN</p>
+        <h2 id="endTitle">TREASURE<br>FOUND</h2>
+        <p id="endText"></p>
+        <button id="restartBtn" class="primary">EXPLORE AGAIN</button>
+      </div>
+    </section>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
