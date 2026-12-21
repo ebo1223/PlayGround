@@ -1,0 +1,46 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Orbitron:wght@700;900&display=swap');
+
+:root { --orange:#ff5a1f; --cyan:#69efff; --ink:#090c16; }
+* { box-sizing:border-box; }
+html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#080b12; font-family:'Barlow Condensed',Impact,sans-serif; color:white; }
+#game { display:block; width:100%; height:100%; }
+
+#hud { position:absolute; inset:0 0 auto 0; height:105px; display:flex; align-items:flex-start; pointer-events:none; opacity:0; transition:.3s; }
+.game #hud { opacity:1; }
+.brand { position:absolute; left:38px; top:24px; transform:skew(-8deg); font-family:'Orbitron',sans-serif; font-size:16px; line-height:.82; letter-spacing:-1px; }
+.brand span,.brand b { display:block; }.brand span { color:#fff; }.brand b { color:var(--orange); font-size:20px; }
+.position { position:absolute; left:50%; top:20px; transform:translateX(-50%) skew(-8deg); display:flex; align-items:flex-start; height:68px; }
+.position strong { font-size:66px; line-height:.8; }.position span { font-size:24px; color:#bac0c8; margin:8px 0 0 6px; }
+.lap { position:absolute; right:38px; top:29px; font-size:17px; letter-spacing:2px; }.lap b { font-size:28px; margin-left:8px; }.lap span { color:#9da3ac; margin-left:4px; }
+.speed { position:absolute; right:38px; bottom:-68vh; display:flex; flex-direction:column; align-items:flex-end; font-family:'Orbitron',sans-serif; }
+.speed strong { font-size:44px; line-height:1; }.speed span { font-size:10px; letter-spacing:3px; color:#aab0b8; }
+
+#trackBadge { position:absolute; left:38px; bottom:34px; font-family:'Orbitron',sans-serif; font-size:10px; letter-spacing:3px; opacity:0; }.game #trackBadge { opacity:.8; }
+#trackBadge i { display:inline-block; width:46px; height:2px; background:var(--orange); margin:0 0 3px 12px; box-shadow:0 0 12px var(--orange); }
+
+#nitroWrap { position:absolute; left:38px; bottom:52px; width:150px; opacity:0; }.game #nitroWrap { opacity:1; }
+.nitroLabel { font-family:'Orbitron'; font-size:11px; color:var(--cyan); letter-spacing:2px; margin-bottom:7px; }
+.nitroRail { width:150px; height:7px; transform:skew(-18deg); background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.2); }
+#nitroFill { height:100%; width:100%; background:var(--cyan); box-shadow:0 0 12px var(--cyan); }
+
+.overlay { position:absolute; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; opacity:0; visibility:hidden; transition:.45s ease; }
+.overlay.visible { opacity:1; visibility:visible; }
+#menu { background:linear-gradient(90deg,rgba(5,8,16,.96) 0%,rgba(5,8,16,.72) 38%,rgba(5,8,16,.05) 70%); }
+.menuGlow { position:absolute; left:-10%; top:-20%; width:55%; height:140%; transform:rotate(8deg); background:radial-gradient(ellipse,rgba(255,72,30,.14),transparent 58%); }
+.menuContent { position:absolute; left:9%; top:50%; transform:translateY(-48%); width:min(520px,78vw); }
+.eyebrow { display:inline-block; padding:7px 12px 6px; border-left:3px solid var(--orange); background:rgba(255,255,255,.06); font-family:'Orbitron'; font-size:9px; letter-spacing:4px; color:#dfe5eb; }
+h1 { margin:18px 0 0; font-family:'Orbitron',sans-serif; font-style:italic; transform:skew(-7deg); line-height:.72; }
+h1 span,h1 strong { display:block; } h1 span { font-size:clamp(58px,7vw,92px); letter-spacing:-7px; } h1 strong { color:var(--orange); font-size:clamp(70px,8.8vw,118px); letter-spacing:-9px; text-shadow:0 0 35px rgba(255,74,29,.22); }
+.tagline { margin:24px 0 34px 7px; font-family:'Orbitron'; font-size:12px; letter-spacing:12px; color:#b7bdc6; }
+button { position:relative; width:230px; height:58px; border:0; transform:skew(-8deg); background:var(--orange); color:white; font-family:'Orbitron'; font-size:12px; font-weight:900; letter-spacing:2px; cursor:pointer; box-shadow:0 12px 40px rgba(255,72,29,.18); }
+button span,button i { display:inline-block; transform:skew(8deg); } button i { position:absolute; right:18px; font-size:28px; top:10px; } button:hover { background:#ff7040; box-shadow:0 12px 45px rgba(255,72,29,.38); }
+.controls { display:flex; gap:24px; margin-top:35px; }.controls div { display:grid; grid-template-columns:auto auto; column-gap:4px; color:#89919c; font-size:9px; letter-spacing:1px; }.controls span { grid-column:1/3; margin-top:7px; }.controls kbd { display:inline-grid; place-items:center; min-width:27px; height:27px; border:1px solid #555d69; background:rgba(10,13,22,.7); font-family:'Orbitron'; font-size:9px; color:#dfe5eb; }
+
+#countdown { position:absolute; inset:0; z-index:15; display:none; place-items:center; font-family:'Orbitron'; font-size:130px; font-style:italic; color:white; text-shadow:8px 8px 0 var(--orange),0 0 50px rgba(255,255,255,.35); }
+#countdown.show { display:grid; }
+#message { position:absolute; left:50%; top:35%; transform:translate(-50%,-50%) skew(-7deg); z-index:12; font-family:'Orbitron'; font-size:44px; font-style:italic; text-shadow:5px 5px 0 rgba(0,0,0,.35); opacity:0; transition:.18s; }.game #message.visible { opacity:1; }
+
+#results { background:rgba(5,8,16,.82); backdrop-filter:blur(7px); }.resultsCard { width:min(520px,82vw); text-align:center; border-top:2px solid var(--orange); padding:42px 40px; background:linear-gradient(135deg,rgba(17,21,33,.96),rgba(8,11,18,.96)); box-shadow:0 30px 100px rgba(0,0,0,.5); }
+#resultKicker { font-family:'Orbitron'; font-size:10px; letter-spacing:6px; color:#aeb5bf; }.resultsCard h2 { margin:8px 0 28px; font-family:'Orbitron'; font-size:68px; font-style:italic; color:var(--orange); letter-spacing:-5px; }.resultStats { display:flex; justify-content:center; gap:40px; margin-bottom:32px; }.resultStats div { display:flex; flex-direction:column; min-width:130px; }.resultStats span { font-size:10px; letter-spacing:3px; color:#8d96a3; }.resultStats strong { margin-top:5px; font-family:'Orbitron'; font-size:23px; }.resultsCard button { width:210px; }
+
+@media (max-width:700px) { .menuContent { left:7%; } h1 span { font-size:52px; } h1 strong { font-size:68px; } .controls { gap:7px; flex-wrap:wrap; max-width:300px; } .speed { right:18px; } .brand { left:18px; }.lap { right:18px; }.position strong { font-size:54px; } }

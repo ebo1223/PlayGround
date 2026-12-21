@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Turbo Legends</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23090c16'/%3E%3Cpath d='M18 72L38 28h44L62 72z' fill='%23ff5a1f'/%3E%3Cpath d='M44 55l8-14h16l-8 14z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game" aria-label="Turbo Legends arcade racing game"></canvas>
+
+  <div id="hud">
+    <div class="brand"><span>TURBO</span><b>LEGENDS</b></div>
+    <div class="position"><strong id="position">1</strong><span>/6</span></div>
+    <div class="lap">LAP <b id="lap">1</b><span>/3</span></div>
+    <div class="speed"><strong id="speed">0</strong><span>KM/H</span></div>
+  </div>
+
+  <div id="trackBadge"><span id="trackName">SUNSET LOOP</span><i></i></div>
+
+  <div id="nitroWrap"><div class="nitroLabel">N₂O</div><div class="nitroRail"><div id="nitroFill"></div></div></div>
+  <div id="message"></div>
+
+  <div id="countdown"></div>
+
+  <div id="menu" class="overlay visible">
+    <div class="menuGlow"></div>
+    <div class="menuContent">
+      <div class="eyebrow">MIDNIGHT CIRCUIT</div>
+      <h1><span>TURBO</span><strong>LEGENDS</strong></h1>
+      <p class="tagline">OWN THE ROAD</p>
+      <button id="startButton"><span>START RACE</span><i>›</i></button>
+      <div class="controls">
+        <div><kbd>W</kbd><kbd>↑</kbd><span>THROTTLE</span></div>
+        <div><kbd>A</kbd><kbd>D</kbd><span>STEER</span></div>
+        <div><kbd>S</kbd><kbd>↓</kbd><span>BRAKE</span></div>
+        <div><kbd>SHIFT</kbd><span>NITRO</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="results" class="overlay">
+    <div class="resultsCard">
+      <div id="resultKicker">RACE COMPLETE</div>
+      <h2 id="resultTitle">VICTORY</h2>
+      <div class="resultStats">
+        <div><span>POSITION</span><strong id="finalPosition">1st</strong></div>
+        <div><span>TIME</span><strong id="finalTime">0:00.000</strong></div>
+      </div>
+      <button id="restartButton"><span>RACE AGAIN</span><i>›</i></button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
