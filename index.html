@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Speed Hunters</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game" aria-label="Speed Hunters racing game"></canvas>
+
+  <header class="hud">
+    <div class="brand"><span>SH</span><strong>SPEED<br>HUNTERS</strong></div>
+    <div class="stats">
+      <div><small>SCORE</small><b id="score">000000</b></div>
+      <div><small>BEST</small><b id="best">000000</b></div>
+    </div>
+  </header>
+
+  <aside class="sideHud">
+    <div class="speedGauge">
+      <small>KM/H</small>
+      <b id="speed">000</b>
+    </div>
+    <div class="gear"><small>GEAR</small><b id="gear">1</b></div>
+  </aside>
+
+  <div class="nitroWrap">
+    <div class="nitroLabel">NITRO <span id="nitroPct">100%</span></div>
+    <div class="nitroBar"><i id="nitroBar"></i></div>
+  </div>
+
+  <div class="mission" id="mission"><span>NEW TARGET</span><b id="targetName">NIGHT RUNNER</b></div>
+
+  <div class="overlay visible" id="startOverlay">
+    <div class="panel">
+      <div class="eyebrow">ILLEGAL STREET LEAGUE</div>
+      <h1>SPEED<br><em>HUNTERS</em></h1>
+      <p>Chase the rivals. Dodge traffic.<br>Hit <strong>250 KM/H</strong> to score combos.</p>
+      <button id="startBtn"><span>START ENGINE</span><b>↗</b></button>
+      <div class="controls"><kbd>W</kbd><kbd>↑</kbd> accelerate <span></span> <kbd>A</kbd><kbd>D</kbd> steer <span></span> <kbd>SHIFT</kbd> nitro</div>
+    </div>
+  </div>
+
+  <div class="overlay" id="gameOverOverlay">
+    <div class="panel compact">
+      <div class="eyebrow">RUN ENDED</div>
+      <h1 id="endTitle">BUSTED</h1>
+      <p class="resultScore"><small>FINAL SCORE</small><b id="finalScore">000000</b></p>
+      <button id="restartBtn"><span>RACE AGAIN</span><b>↻</b></button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
