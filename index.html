@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Nitro Nation</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main id="app">
+    <header class="topbar">
+      <button class="icon-btn" id="menuBtn" aria-label="Menu">☰</button>
+      <div class="brand"><span>NITRO</span><b>NATION</b></div>
+      <div class="wallet"><span class="coin">$</span><strong id="cash">12,450</strong><span class="gold">◆</span><strong id="gold">40</strong></div>
+    </header>
+
+    <section id="garage" class="screen active">
+      <div class="garage-bg"><div class="sun"></div><div class="city"></div><div class="grid-floor"></div></div>
+      <aside class="garage-nav">
+        <button class="nav-btn active">GARAGE</button><button class="nav-btn">UPGRADES</button><button class="nav-btn">CAR</button>
+      </aside>
+      <div class="car-stage">
+        <div class="car-name"><span>CLASS D</span><h1>VOLT</h1><b>RS</b></div>
+        <div class="car-wrap">
+          <div class="car" id="car">
+            <div class="antenna"></div><div class="wing"></div><div class="cabin"><div class="windshield"></div></div>
+            <div class="body"><div class="headlight left"></div><div class="headlight right"></div><div class="stripe"></div></div>
+            <div class="wheel left"><i></i></div><div class="wheel right"><i></i></div>
+          </div>
+        </div>
+        <div class="stats">
+          <div><label>SPEED</label><span class="bar"><i id="speedBar"></i></span><b id="speedStat">72</b></div>
+          <div><label>ACCEL</label><span class="bar"><i id="accelBar"></i></span><b id="accelStat">68</b></div>
+          <div><label>HANDLING</label><span class="bar"><i id="handleBar"></i></span><b id="handleStat">65</b></div>
+        </div>
+      </div>
+      <div class="garage-actions">
+        <button class="upgrade" id="upgradeBtn"><span>UPGRADE</span><b id="upgradeCost">$ 1,500</b></button>
+        <button class="race" id="raceBtn">RACE <span>▶</span></button>
+      </div>
+    </section>
+
+    <section id="raceScreen" class="screen">
+      <div class="race-hud">
+        <div class="position"><b id="position">1</b><span>/ 2</span></div>
+        <div class="distance"><span id="raceName">SUNSET STRIP</span><b id="distance">0 / 402 m</b></div>
+        <div class="nitroHud"><span>N₂O</span><div><i id="nitroFill"></i></div></div>
+      </div>
+      <canvas id="raceCanvas"></canvas>
+      <div class="countdown" id="countdown"></div>
+      <div class="speedometer"><b id="speed">0</b><span>KM/H</span><div class="rpm"><i id="rpmFill"></i></div></div>
+      <button class="pause" id="pauseBtn">Ⅱ</button>
+      <div class="race-controls"><button id="brakeBtn">BRAKE</button><button id="nitroBtn">NITRO</button></div>
+    </section>
+
+    <div class="result" id="result"><div class="result-card"><small>RACE COMPLETE</small><h2 id="resultTitle">VICTORY</h2><div class="prize"><span>PRIZE</span><b id="prize">+$ 3,200</b></div><button id="againBtn">RACE AGAIN</button><button class="ghost" id="garageBtn">GARAGE</button></div></div>
+    <div class="toast" id="toast"></div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
