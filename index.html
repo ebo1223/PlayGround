@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Street Machines</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main id="gameShell">
+    <canvas id="game" aria-label="Street Machines arcade racing game"></canvas>
+
+    <section id="hud" class="hidden">
+      <div class="brand-mini">STREET <b>MACHINES</b></div>
+      <div class="meter top-left">
+        <span>HULL</span><div class="bar"><i id="healthBar"></i></div>
+      </div>
+      <div class="meter top-right">
+        <span>BOOST</span><div class="bar boost"><i id="boostBar"></i></div>
+      </div>
+      <div id="score"><span>SCORE</span><b id="scoreValue">000000</b></div>
+      <div id="combo">×1</div>
+    </section>
+
+    <section id="startScreen" class="overlay">
+      <div class="eyebrow">NIGHT DISTRICT // 1987</div>
+      <h1>STREET<br><em>MACHINES</em></h1>
+      <p class="tagline">Outrun the crew. Rule the midnight.</p>
+      <button id="startBtn"><span>IGNITION</span><small>PRESS ENTER</small></button>
+      <div class="controls">
+        <span><kbd>WASD</kbd> / <kbd>ARROWS</kbd> DRIVE</span>
+        <span><kbd>SHIFT</kbd> BOOST</span>
+        <span><kbd>SPACE</kbd> FIRE</span>
+      </div>
+    </section>
+
+    <section id="gameOver" class="overlay hidden">
+      <div class="eyebrow">RUN TERMINATED</div>
+      <h2>WRECKED</h2>
+      <div class="results">
+        <div><span>SCORE</span><b id="finalScore">0</b></div>
+        <div><span>DISTANCE</span><b id="finalDistance">0 m</b></div>
+      </div>
+      <button id="restartBtn"><span>RUN IT BACK</span><small>PRESS ENTER</small></button>
+    </section>
+
+    <div id="touchControls">
+      <div class="touch-group"><button data-key="left">◀</button><button data-key="right">▶</button></div>
+      <div class="touch-group"><button data-key="fire" class="fire">FIRE</button><button data-key="boost" class="boost-btn">BOOST</button></div>
+    </div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
