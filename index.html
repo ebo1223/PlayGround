@@ -1,0 +1,57 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fast Wheels</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;font-family:Impact,"Arial Black",sans-serif}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 3px 0 #111}#score{position:absolute;top:22px;left:28px;font-size:24px}#score b{color:#ffe44a;font-size:38px}#speed{position:absolute;right:28px;top:22px;text-align:right;font-size:19px}#speed b{display:block;font-size:42px;color:#fff}
+#nitroWrap{position:absolute;left:28px;bottom:25px;width:220px}#nitroLabel{font-size:15px;letter-spacing:2px}#nitro{height:14px;border:3px solid white;border-radius:8px;margin-top:6px;background:#242424}#nitroFill{height:100%;width:100%;background:#ffb400;border-radius:5px} 
+#center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:auto}#panel{text-align:center;background:rgba(13,17,22,.92);border:4px solid white;box-shadow:12px 12px 0 #e73535;padding:28px 38px;min-width:min(440px,86vw)}h1{font-size:64px;line-height:.9;margin:0 0 12px;color:#fff;letter-spacing:2px}h1 span{color:#ffcf38}.sub{font-family:Arial,sans-serif;font-weight:bold;color:#cdd6dc;margin-bottom:20px}button{font-family:Impact,"Arial Black",sans-serif;font-size:24px;color:#17202a;background:#ffcf38;border:0;padding:13px 38px;box-shadow:6px 6px 0 #e73535;cursor:pointer}button:active{transform:translate(4px,4px);box-shadow:2px 2px 0 #e73535}
+#controls{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-family:Arial,sans-serif;font-size:12px;background:rgba(0,0,0,.45);padding:7px 10px;border-radius:20px;white-space:nowrap}
+#toast{position:absolute;left:50%;top:25%;transform:translate(-50%,-50%) scale(.8);font-size:48px;opacity:0;color:#ffcf38}.pop{animation:pop .8s ease}@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-50%) scale(.8)}}
+@media(max-width:600px){#controls{display:none}h1{font-size:48px}#nitroWrap{width:150px}#score{left:14px}#speed{right:14px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><div id="score">DISTANCE<br><b id="dist">0</b> m</div><div id="speed"><span>SPEED</span><b id="mph">0</b><span> MPH</span></div><div id="nitroWrap"><div id="nitroLabel">NITRO</div><div id="nitro"><div id="nitroFill"></div></div></div><div id="controls">← → STEER &nbsp;&nbsp; ↑ OR SPACE NITRO</div><div id="toast">NITRO!</div><div id="center"><div id="panel"><h1>FAST <span>WHEELS</span></h1><div class="sub">DODGE TRAFFIC • BUILD SPEED • LAST AS LONG AS YOU CAN</div><button id="play">START RACE</button></div></div></div>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');let W,H,scale;
+function resize(){W=innerWidth;H=innerHeight;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}addEventListener('resize',resize);resize();
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowleft','arrowright','arrowup',' '].includes(e.key.toLowerCase()))e.preventPreventDefault?.()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let state='menu',roadOffset=0,distance=0,speed=145,nitro=100,playerX=0,shake=0,cars=[],stars=[],last=0,flash=0;
+for(let i=0;i<35;i++)stars.push({x:Math.random(),y:Math.random()});
+function roadWidth(){return Math.min(W*.62,620)}function laneOffset(l){const rw=roadWidth();return playerX0} // unused
+function reset(){roadOffset=0;distance=0;speed=145;nitro=100;playerX=0;cars=[];shake=0;for(let i=0;i<5;i++)spawnCar(-.8-i*.35)}
+function spawnCar(z=1){const rw=roadWidth(),lanes=[-.67,-.34,0,.34,.67];const lane=lanes[Math.floor(Math.random()*lanes.length)];cars.push({lane,z,passed:false,color:['#39a0ed','#ef4a50','#70b84a','#f09b35','#9d66d9'][Math.floor(Math.random()*5)]})}
+function project(z){const horizon=H*.27,road=roadWidth(),bottom=H*1.05;const t=Math.max(0,1-z);const y=horizon+(bottom-horizon)*(1-Math.pow(t,1.65));const roadW=road*(.12+(1-.12)*Math.pow(t,.72));return {y,w:roadW,t}}
+function drawRoad(){const horizon=H*.27,rw=roadWidth();ctx.fillStyle='#2a3a24';ctx.fillRect(0,horizon,W,H-horizon);ctx.fillStyle='#edaa34';ctx.fillRect(0,0,W,horizon);ctx.fillStyle='#f2efcf';ctx.fillRect(0,horizon-2,W,4);
+for(let i=0;i<34;i++){const z=((i/34+roadOffset*.0015)%1);const p=project(z),p2=project(Math.min(1,z+.027));ctx.fillStyle='#8c8f8d';ctx.fillRect(W/2-p.w/2,p.y,p.w,p2.y-p.y+2);}
+// road shoulders
+ctx.fillStyle='#e9e4c9';for(let i=0;i<18;i++){const z=((i/18+roadOffset*.0018)%1),p=project(z),p2=project(Math.min(1,z+.055));ctx.fillStyle=i%2?'#e9e4c9':'#dc493d';ctx.fillRect(W/2-p.w/2-16,p.y,16,p2.y-p.y+3);ctx.fillRect(W/2+p.w/2,p.y,16,p2.y-p.y+3)}
+// lane lines
+ctx.fillStyle='#faf8d8';for(let l=1;l<5;l++){for(let i=0;i<18;i++){const z=((i/18+roadOffset*.0018)%1),p=project(z),p2=project(Math.min(1,z+.025));if(p.t<.02)continue;const x=W/2-p.w/2+(l/5)*p.w;const x2=W/2-p2.w/2+(l/5)*p2.w;ctx.beginPath();ctx.moveTo(x,p.y);ctx.lineTo(x2,p2.y);ctx.lineTo(x2+(p2.w*.012),p2.y);ctx.lineTo(x+(p.w*.012),p.y);ctx.fill()}}
+// skyline
+ctx.fillStyle='#5b4033';for(let i=0;i<14;i++){const x=i*W/13;ctx.fillRect(x,horizon-25-(i%3)*18,18,25+(i%3)*18)}
+}
+function roundedRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function drawCar(x,y,scale,width,color,enemy=false){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.fillStyle='#111';ctx.fillRect(-width*.42,-3,width*.84,16);ctx.fillStyle=color;roundedRect(-width*.5,-55,width,62,10);ctx.fill();ctx.fillStyle='#20292d';roundedRect(-width*.34,-47,width*.68,23,7);ctx.fill();ctx.fillStyle='#bce7ed';ctx.fillRect(-width*.27,-42,width*.54,10);ctx.fillStyle=enemy?'#ff4747':'#ffdc42';ctx.fillRect(-width*.38,3,10,7);ctx.fillRect(width*.28,3,10,7);ctx.fillStyle='#111';ctx.fillRect(-width*.34,-10,5,24);ctx.fillRect(width*.29,-10,5,24);ctx.restore()}
+function update(dt){if(state!=='play')return;const boosting=(keys['arrowup']||keys[' '])&&nitro>1;if(boosting){speed=Math.min(220,speed+65*dt);nitro-=32*dt;if(flash<dt)flash=.08}else{speed=Math.max(145,speed-22*dt);nitro=Math.min(100,nitro+5*dt)}roadOffset+=speed*dt*.018;distance+=speed*dt*.006;
+const steer=(keys['arrowright']?1:0)-(keys['arrowleft']?1:0);playerX+=steer*1.45*dt*(.8+speed/180);
+const limit=.82;playerX=Math.max(-limit,Math.min(limit,playerX));
+for(const car of cars){car.z+=dt*(.16+speed*.00022);if(!car.passed&&car.z>.78){car.passed=true;if(++scoreCount%4===0){};nitro=Math.min(100,nitro+8)}if(car.z>1.12)Object.assign(car,randomNewCar())}
+// collision
+for(const car of cars){if(car.z>.62&&car.z<.82){const cx=car.lane*.67,dx=playerX-cx;if(Math.abs(dx)<.25){endGame();break}}}
+if(scoreCount===undefined)scoreCount=0;document.getElementById('dist').textContent=Math.floor(distance);document.getElementById('mph').textContent=Math.floor(speed);document.getElementById('nitroFill').style.width=nitro+'%';}
+let scoreCount=0;
+function randomNewCar(){const lanes=[-.67,-.34,0,.34,.67];return {lane:lanes[Math.floor(Math.random()*5)],z:-.05-passedRandom(),passed:false,color:['#39a0ed','#ef4a50','#70b84a','#f09b35','#9d66d9'][Math.floor(Math.random()*5)]}}
+function passedRandom(){return Math.random()*Math.min(.35,.12+distance/1000)}
+function endGame(){state='crash';shake=16;setTimeout(()=>{document.getElementById('panel').innerHTML=`<h1>CRASH!</h1><div class="sub">YOU DROVE ${Math.floor(distance)} METERS</div><button id="play">TRY AGAIN</button>`;document.getElementById('center').style.display='flex';document.getElementById('play').onclick=start},100)}
+function start(){reset();scoreCount=0;state='play';document.getElementById('center').style.display='none'}
+document.getElementById('play').onclick=start;
+function render(){ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.85}drawRoad();
+// move enemies
+for(const car of cars){const p=project(car.z);if(p.t<.02)continue;const x=W/2+car.lane*p.w*.67;drawCar(x,p.y,p.w/390,70,car.color,true)}
+// player
+const rw=roadWidth();const px=W/2+playerX*rw*.5;const py=H*.78;const carScale=Math.min(1.22,Math.max(.85,W/1100));drawCar(px,py,carScale,82,'#f1f5f3',false);
+// shadow
+ctx.restore();if(shake<.4)shake=0;
+requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);render()};loop(0);
+</script></body></html>
