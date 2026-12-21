@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Rally Champions</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;font-family:Arial,Helvetica,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;inset:0;pointer-events:none;color:white;text-shadow:0 2px 3px #000}#top{display:flex;justify-content:space-between;padding:18px 24px;font-weight:900}.tag{font-size:12px;letter-spacing:3px;color:#e8d99b}.value{font-size:32px}.left{display:flex;gap:22px}.progress{position:absolute;left:24px;bottom:24px;width:210px;height:8px;border:2px solid rgba(255,255,255,.8);transform:skew(-12deg);background:rgba(0,0,0,.35)}#bar{height:100%;width:0;background:#ffdc38}#stage{position:absolute;right:25px;bottom:20px;text-align:right}.gear{font-size:42px;font-weight:900;color:#ffdc38}.speed{font-size:13px;letter-spacing:2px}
+#menu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(10,20,25,.1),rgba(10,15,18,.72));pointer-events:auto}.brand{font-style:italic;font-weight:1000;font-size:clamp(48px,9vw,112px);line-height:.78;text-align:center;letter-spacing:-6px;color:#fff;text-shadow:5px 7px 0 #b52a17,10px 12px 20px #000}.brand span{display:block;color:#ffce35;font-size:.62em;letter-spacing:10px;margin-top:18px}.eyebrow{margin-bottom:26px;color:#fff;background:#173a3c;padding:7px 18px;font-size:12px;font-weight:bold;letter-spacing:5px}.btn{margin-top:38px;border:0;background:#f0c52d;color:#1c1b17;padding:17px 34px;font-size:16px;font-weight:900;font-style:italic;letter-spacing:3px;transform:skew(-8deg);cursor:pointer;box-shadow:7px 7px 0 #b52a17}.btn:hover{filter:brightness(1.12);transform:skew(-8deg) translateY(-2px)}#menu .hint{position:absolute;bottom:35px;color:#eee;font-size:11px;letter-spacing:3px}
+#controls{display:none;position:absolute;inset:auto 0 15px;justify-content:space-between;padding:0 16px;pointer-events:none}.pad{display:flex;gap:10px}.control{pointer-events:auto;width:68px;height:68px;border:2px solid rgba(255,255,255,.7);border-radius:50%;background:rgba(10,20,20,.35);color:white;font-size:22px;font-weight:bold;display:grid;place-items:center;user-select:none}.control.on{background:rgba(255,210,50,.75);color:#222}@media(pointer:coarse){#controls{display:flex}}
+#finish{display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:rgba(8,12,12,.55);pointer-events:auto}.card{background:#f4edda;color:#17201f;padding:28px 42px;text-align:center;transform:skew(-3deg);box-shadow:12px 12px 0 #b52a17}.card h1{margin:0;font-size:44px;font-style:italic}.card p{font-weight:bold}.card button{pointer-events:auto}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div id="hud"><div id="top"><div class="left"><div><div class="tag">POSITION</div><div class="value">1 / 4</div></div><div><div class="tag">TIME</div><div class="value" id="time">00:00.000</div></div></div><div><div class="tag">STAGE</div><div class="value">01</div></div></div><div class="progress"><div id="bar"></div></div><div id="stage"><div class="gear" id="gear">N</div><div class="speed" id="speed">0 KM/H</div></div></div>
+<div id="menu"><div class="eyebrow">HARDWOOD FOREST · FINLAND</div><div class="brand">RALLY<span>CHAMPIONS</span></div><button class="btn" id="start">START STAGE</button><div class="hint">ARROW KEYS / WASD · HOLD BRAKE TO DRIFT</div></div>
+<div id="finish"><div class="card"><h1 id="result">STAGE CLEAR</h1><p id="best">YOUR TIME 00:00.000</p><button class="btn" id="again">RACE AGAIN</button></div></div>
+<div id="controls"><div class="pad"><div class="control" data-key="ArrowLeft">◀</div><div class="control" data-key="ArrowRight">▶</div></div><div class="pad"><div class="control" data-key="ArrowDown">▼</div><div class="control" data-key="ArrowUp">▲</div></div></div>
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const keys={};addEventListener('keydown',e=>{keys[e.key]=true;keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.key))e.preventEvent?.();});addEventListener('keyup',e=>{keys[e.key]=false;keys[e.code]=false});
+for(const el of document.querySelectorAll('.control')){const k=el.dataset.key;const on=e=>{e.preventDefault();keys[k]=true;el.classList.add('on')},off=e=>{e.preventDefault();keys[k]=false;el.classList.remove('on')};el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointerleave',off)}
+let running=false,finished=false,t0=0,elapsed=0,roadX=0,roadV=0,speed=0,dist=0,carX=0,shake=0;const stageLength=3200;
+const rand=a=>Math.sin(a*12.9898)*43758.5453%1;
+function format(ms){let m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000),x=Math.floor(ms%1000);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+String(x).padStart(3,'0')}
+function reset(){roadX=0;roadV=0;speed=0;dist=0;carX=0;elapsed=0;finished=false;t0=performance.now();}
+document.getElementById('start').onclick=()=>{document.getElementById('menu').style.display='none';reset();running=true};document.getElementById('again').onclick=()=>{document.getElementById('finish').style.display='none';reset();running=true};
+function roadCenter(z){const p=z*0.0018;return Math.sin(p*1.7)*170+Math.sin(p*4.3)*55+Math.sin(p*.7)*90}
+function poly(points,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(points[0],points[1]);for(let i=2;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1]);ctx.fill()}
+function drawTree(x,y,s,side){ctx.fillStyle='#2a241a';ctx.fillRect(x-3*s,y-12*s,6*s,16*s);ctx.fillStyle=side?'#1c4a31':'#2d6038';ctx.beginPath();ctx.moveTo(x,y-52*s);ctx.lineTo(x-24*s,y+4*s);ctx.lineTo(x+24*s,y+4*s);ctx.fill();ctx.fillStyle='#183e29';ctx.beginPath();ctx.moveTo(x,y-38*s);ctx.lineTo(x-20*s,y+12*s);ctx.lineTo(x+20*s,y+12*s);ctx.fill()}
+function draw(){const horizon=H*.38,base=H*.78;ctx.save();ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+// sky
+const sky=ctx.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#86aeb1');sky.addColorStop(1,'#d9cda1');ctx.fillStyle=sky;ctx.fillRect(-20,-20,W+40,horizon+20);
+ctx.fillStyle='rgba(255,245,205,.75)';ctx.beginPath();ctx.arc(W*.78,H*.15,38,0,7);ctx.fill();
+// far forest
+ctx.fillStyle='#315b42';ctx.fillRect(0,horizon-70,W,base-horizon+70);for(let i=-2;i<26;i++){let x=i*90-(roadX*.08%90);ctx.fillStyle=i%2?'#224937':'#2b563e';ctx.beginPath();ctx.moveTo(x,horizon-20);ctx.lineTo(x+45,horizon-110-Math.abs(Math.sin(i))*25);ctx.lineTo(x+90,horizon-20);ctx.fill()} 
+// roadside ground
+ctx.fillStyle='#607a42';ctx.beginPath();ctx.moveTo(0,horizon);ctx.lineTo(W,horizon);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+// perspective road slices
+let prevL=-100,prevR=W+100,prevY=horizon;
+for(let y=horizon;y<=H;y+=7){let z=(y-horizon)/(H-horizon);let width=(80+z*z*W*.66);let center=W/2+roadCenter(dist+z*260)*z*(1-z*.25)-carX*(.25+z*.75);let left=center-width/2,right=center+width/2;
+if(y>horizon){ctx.fillStyle=((Math.floor((dist+z*260)/35)%2)===0)?'#77745f':'#6f6e5d';ctx.beginPath();ctx.moveTo(prevL,prevY);ctx.lineTo(prevR,prevY);ctx.lineTo(right,y);ctx.lineTo(left,y);ctx.fill();
+// gravel red/white edge
+ctx.fillStyle='#d9d1b8';ctx.beginPath();ctx.moveTo(left,prevY);ctx.lineTo(left-10*z,prevY);ctx.lineTo(left-10*z-2,y);ctx.lineTo(left,y);ctx.fill();ctx.beginPath();ctx.moveTo(right,prevY);ctx.lineTo(right+10*z,prevY);ctx.lineTo(right+10*z+2,y);ctx.lineTo(right,y);ctx.fill();
+// center runner marks
+ctx.fillStyle='rgba(235,225,184,.25)';let lane=center;if(z>.4){ctx.fillRect(lane-width*.26,y,2+z*3,8)}}prevL=left-10*z;prevR=right+10*z;prevY=y}
+// trees near road
+for(let i=0;i<18;i++){let z=((i*137+(dist*.65)%137)/137);if(z<.08||z>.97)continue;let y=horizon+(z*z*(H-horizon));let curve=roadCenter(dist+z*260)*z-W*.0;let center=W/2+curve-carX*(.25+z*.75);let side=(i%2?1:-1);let roadWidth=80+z*z*W*.66;drawTree(center+side*(roadWidth*.66+z*210),y, .25+z*1.15,side>0)}
+// banners
+for(let i=0;i<3;i++){let z=((i*430+dist*1.2)%700)/700;if(z>.12&&z<.75){let y=horizon+z*z*(H-horizon);let center=W/2+roadCenter(dist+z*260)*z-carX*(.25+z*.75);ctx.fillStyle='#ece7d5';ctx.fillRect(center-90*z,y-20*z,180*z,7*z);ctx.fillStyle='#d44b25';ctx.fillRect(center-50*z,y-20*z,100*z,7*z)}}
+// car
+let cx=W/2-carX*.25,cy=H*.82;ctx.save();ctx.translate(cx,cy);ctx.rotate(-roadV*.0008);
+ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();ctx.ellipse(0,28,70,18,0,0,7);ctx.fill();
+ctx.fillStyle='#202426';ctx.fillRect(-58,-8,18,48);ctx.fillRect(40,-8,18,48);ctx.fillStyle='#e9eadf';ctx.beginPath();ctx.moveTo(-52,22);ctx.lineTo(-43,-44);ctx.lineTo(-26,-78);ctx.lineTo(26,-78);ctx.lineTo(43,-44);ctx.lineTo(52,22);ctx.closePath();ctx.fill();
+ctx.fillStyle='#d9deee';ctx.beginPath();ctx.moveTo(-26,-73);ctx.lineTo(26,-73);ctx.lineTo(38,-38);ctx.lineTo(-38,-38);ctx.closePath();ctx.fill();ctx.fillStyle='#23383f';ctx.beginPath();ctx.moveTo(-23,-68);ctx.lineTo(23,-68);ctx.lineTo(31,-42);ctx.lineTo(-31,-42);ctx.closePath();ctx.fill();
+ctx.fillStyle='#b9c6c8';ctx.fillRect(-38,-38,76,22);ctx.fillStyle='#c7bdb0';ctx.fillRect(-43,-16,86,38);ctx.fillStyle='#f1f0df';ctx.fillRect(-48,-8,96,28);ctx.fillStyle='#f2ca32';ctx.fillRect(-38,-4,76,12);ctx.fillStyle='#213f61';ctx.fillRect(-24,-10,48,18);ctx.fillStyle='#fff';ctx.fillRect(-38,20,22,8);ctx.fillRect(16,20,22,8);ctx.fillStyle='#ae2e20';ctx.fillRect(-12,-70,24,28);
+ctx.restore();ctx.restore();
+}
+function update(dt){if(running&&!finished){const accel=keys.ArrowUp||keys.KeyW,brake=keys.ArrowDown||keys.KeyS,left=keys.ArrowLeft||keys.KeyA,right=keys.ArrowRight||keys.KeyD;if(accel)speed+=90*dt;else speed-=28*dt;if(brake){speed-=150*dt;roadV*=.96}else roadV*=.985;speed=Math.max(0,Math.min(210,speed));const steer=(left?-1:0)+(right?1:0);roadV+=steer*(speed*.012+8)*dt;roadV=Math.max(-220,Math.min(220,roadV));carX+=roadV*dt*.55;carX=Math.max(-210,Math.min(210,carX));if(Math.abs(carX)>155)speed-=55*dt;dist+=speed*dt*.18;shake=speed>180&&brake?4:0;elapsed=performance.now()-t0;document.getElementById('time').textContent=format(elapsed);document.getElementById('bar').style.width=Math.min(100,dist/stageLength*100)+'%';document.getElementById('speed').textContent=Math.round(speed*1.15)+' KM/H';let gear=speed<20?'N':speed<55?'1':speed<90?'2':speed<125?'3':speed<160?'4':speed<190?'5':'6';document.getElementById('gear').textContent=gear;if(dist>=stageLength){finished=true;running=false;document.getElementById('best').textContent='YOUR TIME '+format(elapsed);document.getElementById('finish').style.display='flex'}}}
+let last=performance.now();function loop(now){let dt=Math.min(.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script></body></html>
