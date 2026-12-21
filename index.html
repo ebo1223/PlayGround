@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Turbo Championship</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111e;font-family:Arial,Helvetica,sans-serif;color:#fff}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 8px #000}
+#top{display:flex;justify-content:space-between;padding:18px 24px}
+.panel{background:linear-gradient(135deg,rgba(8,17,30,.92),rgba(20,35,55,.72));border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 13px;backdrop-filter:blur(8px)}
+.label{font-size:10px;font-weight:800;letter-spacing:2px;color:#91a2b7}.big{font-size:24px;font-weight:900;font-style:italic}.orange{color:#ffb20d}
+#speedbox{position:absolute;right:24px;bottom:24px;width:170px;text-align:right}.speedbar{height:7px;margin-top:7px;background:rgba(255,255,255,.12);border-radius:20px;overflow:hidden}.speedfill{height:100%;width:0;background:linear-gradient(90deg,#18d7ff,#ffcf24,#ff4d2e);transition:.08s}
+#position{position:absolute;left:24px;bottom:24px}.place{font-size:52px;line-height:.85;font-weight:900;font-style:italic}
+#countdown{position:absolute;inset:0;display:grid;place-items:center;font-size:110px;font-weight:1000;font-style:italic;color:#fff;text-shadow:0 8px 25px #000,0 0 40px #ffb20d}
+#menu,#finish{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(90deg,rgba(3,10,19,.78),rgba(3,10,19,.18),rgba(3,10,19,.78));transition:.25s}.hidden{opacity:0;pointer-events:none!important}
+.eyebrow{color:#ffb20d;letter-spacing:7px;font-weight:900;font-size:13px}.title{font-size:clamp(48px,8vw,92px);line-height:.82;font-weight:1000;font-style:italic;text-align:center;letter-spacing:-5px;margin:14px 0 20px;text-shadow:0 10px 30px #000}.title span{color:#ffb20d}.subtitle{color:#b9c6d4;letter-spacing:2px;font-size:12px;margin-bottom:28px}
+button{pointer-events:auto;border:0;border-radius:6px;padding:15px 35px;background:linear-gradient(135deg,#ffcf24,#ff911c);color:#10131a;font-weight:1000;font-style:italic;font-size:16px;letter-spacing:1px;box-shadow:0 8px 30px rgba(255,174,20,.28);cursor:pointer}button:hover{filter:brightness(1.12)}
+#controls{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}.key{width:58px;height:46px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:rgba(8,15,25,.55);font-weight:900;color:#dce7f2;font-size:12px}.boostkey{color:#ffb20d}
+#mobile{display:none}.touch{pointer-events:auto;width:62px;height:62px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(8,15,25,.5);font-size:24px;color:#fff}
+@media(max-width:700px){#top{padding:10px}.panel{padding:7px 9px}.big{font-size:18px}#speedbox{right:10px;bottom:82px;width:130px}.place{font-size:38px}#position{left:10px;bottom:82px}#controls{display:none}#mobile{display:flex;position:absolute;left:10px;right:10px;bottom:12px;justify-content:space-between}#mobile div{display:flex;gap:8px}.title{letter-spacing:-3px}}
+</style></head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div id="top"><div class="panel"><div class="label">CURRENT LAP</div><div class="big" id="lap">LAP 1/3</div></div><div class="panel"><div class="label">RACE TIME</div><div class="big" id="time">00:00.000</div></div></div>
+  <div id="position" class="panel"><div class="label">POSITION</div><div><span class="place" id="place">1</span><span class="label" id="suffix">ST</span></div></div>
+  <div id="speedbox" class="panel"><div class="label">KM/H</div><div class="big"><span id="speed">0</span></div><div class="speedbar"><div class="speedfill" id="boostfill"></div></div></div>
+  <div id="countdown"></div>
+  <div id="controls"><div class="key">←</div><div class="key">→</div><div class="key">↑</div><div class="key boostkey">SHIFT BOOST</div></div>
+  <div id="mobile"><div><button class="touch" id="left">‹</button><button class="touch" id="right">›</button></div><div><button class="touch" id="touchBoost">⚡</button><button class="touch" id="touchGas">▲</button></div></div>
+  <div id="menu"><div class="eyebrow">NIGHT SERIES</div><div class="title">TURBO<br><span>CHAMPIONSHIP</span></div><div class="subtitle">NEON CITY CIRCUIT · 3 LAPS · 7 RACERS</div><button id="start">START RACE</button></div>
+  <div id="finish" class="hidden"><div class="eyebrow" id="finishLabel">RACE COMPLETE</div><div class="title" id="finishPlace">P1</div><div class="subtitle" id="finishTime"></div><button id="again">RACE AGAIN</button></div>
+</div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,skyH;
+function resize(){W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;skyH=H*.38;ctx.setTransform(1,0,0,1,0,0)}addEventListener('resize',resize);resize();
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function bind(id,k){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventPrevent?0:e.preventDefault();keys[k]=true});el.addEventListener('pointerup',()=>keys[k]=false);el.addEventListener('pointerleave',()=>keys[k]=false)}bind('left','arrowleft');bind('right','arrowright');bind('touchGas','arrowup');bind('touchBoost','shift');
+
+let state='menu',distance=0,x=0,speed=0,boost=100,startTime=0,lap=1,finishedAt=0;
+const roadLength=5200, laps=3;
+const ai=[{z:.16,c:'#ff2b72',lane:-.62,spd:.68},{z:.26,c:'#38dcff',lane:.52,spd:.72},{z:.09,c:'#ffe02b',lane:.18,spd:.65},{z:.35,c:'#a95cff',lane:-.18,spd:.70},{z:.48,c:'#31f397',lane:.68,spd:.67},{z:.62,c:'#ff7438',lane:-.72,spd:.69}];
+
+function curveAt(z){return Math.sin(z*.0018)*.55+Math.sin(z*.0043)*.22}
+function roadX(z,offset){return curveAt(z)*offset}
+function segmentColor(n){return n%2?'#182431':'#202e3a'}
+function project(z,offset,playerDist){let rel=(z-distance)%roadLength;if(rel<0)rel+=roadLength;let p=1-rel/roadLength;let y=skyH+(H-skyH)*(p*p);let w=(.05+p*p*.78)*W*.82;let cx=W*.5+roadX(z,offset)*W*.13*p+x*W*.16*(1-p);return{y,w,cx,p,rel}}
+function draw(){ctx.clearRect(0,0,W,H);
+ // sky
+let g=ctx.createLinearGradient(0,0,0,H*.55);g.addColorStop(0,'#071224');g.addColorStop(.55,'#18264a');g.addColorStop(1,'#dd5d72');ctx.fillStyle=g;ctx.fillRect(0,0,W,H*.55);
+ // moon/sun
+ctx.fillStyle='rgba(255,205,161,.95)';ctx.beginPath();ctx.arc(W*.72,H*.16,Math.min(W,H)*.055,0,7);ctx.fill();
+ // mountains
+ctx.fillStyle='#10182c';ctx.beginPath();ctx.moveTo(0,H*.38);for(let i=0;i<=12;i++){let px=i/12*W,py=H*(.24+(.05*Math.sin(i*2.1)));ctx.lineTo(px,py)}ctx.lineTo(W,H*.43);ctx.lineTo(0,H*.43);ctx.fill();
+ ctx.fillStyle='#0b1526';for(let i=0;i<18;i++){let bx=i*W/17-W*.03,bh=H*(.08+(i%4)*.025);ctx.fillRect(bx,H*.38-bh,W/22,bh);ctx.fillStyle=i%3?'#ffb12b':'#5dc8ff';for(let k=0;k<3;k++)ctx.fillRect(bx+W/100,H*.39-bh+k*H*.018,W/180,H*.004);ctx.fillStyle='#0b1526'}
+ // horizon glow
+ctx.fillStyle='#f78455';ctx.fillRect(0,skyH,W,H*.012);
+ // road strips far to near
+for(let i=80;i>=1;i--){let z=distance+i*roadLength/80;let s=project(z,1,distance),n=Math.floor(z/45)%2;let sw=s.w*1.12;if(s.y<skyH)continue;ctx.fillStyle=n?'#162b24':'#183025';ctx.fillRect(s.cx-sw/2,s.y,sw,Math.max(2,(H-skyH)/80*1.35));ctx.fillStyle=segmentColor(n);ctx.beginPath();ctx.moveTo(s.cx-s.w/2,s.y);ctx.lineTo(s.cx+s.w/2,s.y);ctx.lineTo(s.cx+s.w/2+roadX(z,.05)*W*.07,s.y+(H-skyH)/80);ctx.lineTo(s.cx-s.w/2+roadX(z,.05)*W*.07,s.y+(H-skyH)/80);ctx.fill();
+ // lane markers
+if(n){ctx.fillStyle='#dce8ee';let pw=s.w*.012;for(let lane=-.5;lane<=.5;lane+=.5){ctx.fillRect(s.cx+s.w*lane-pw/2,s.y,pw,Math.max(2,(H-skyH)/80))}}
+}
+ // roadside chevrons and lights
+for(let i=2;i<36;i++){let z=distance+i*135;let rel=(z-distance)%roadLength;if(rel<0)continue;let s=project(z,1,distance);if(s.p>.02&&s.p<.98&&i%3===0){let side=i%6===0?-1:1;ctx.fillStyle=side<0?'#ff4169':'#ffd84a';ctx.fillRect(s.cx+side*s.w*.62-s.w*.012,s.y-s.w*.05,s.w*.024,s.w*.08);ctx.fillStyle='#eff8ff';ctx.fillRect(s.cx+side*s.w*.62-s.w*.003,s.y-s.w*.11,s.w*.006,s.w*.07)}}
+ drawCars();}
+function drawCar(x,y,scale,col,player=false){if(scale<.03)return;ctx.save();ctx.translate(x,y);let w=82*scale,Hh=58*scale;ctx.rotate(player?0:0); // shadow
+ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(0,4*scale,w*.65,10*scale,0,0,7);ctx.fill();
+// wheels
+ctx.fillStyle='#080a0d';ctx.fillRect(-w*.48,-2*scale,w*.18,Hh*.55);ctx.fillRect(w*.30,-2*scale,w*.18,Hh*.55);
+// body
+ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-w*.43,Hh*.05);ctx.lineTo(-w*.5,Hh*.62);ctx.lineTo(-w*.34,Hh*.95);ctx.lineTo(w*.34,Hh*.95);ctx.lineTo(w*.5,Hh*.62);ctx.lineTo(w*.43,Hh*.05);ctx.lineTo(w*.25,-Hh*.48);ctx.lineTo(-w*.25,-Hh*.48);ctx.closePath();ctx.fill();
+// hood/cockpit
+ctx.fillStyle=player?'#1a2635':'#101a27';ctx.beginPath();ctx.moveTo(-w*.28,-Hh*.38);ctx.lineTo(w*.28,-Hh*.38);ctx.lineTo(w*.36,-Hh*.02);ctx.lineTo(-w*.36,-Hh*.02);ctx.closePath();ctx.fill();ctx.fillStyle='#68b2d1';ctx.globalAlpha=.7;ctx.beginPath();ctx.moveTo(-w*.24,-Hh*.28);ctx.lineTo(w*.24,-Hh*.28);ctx.lineTo(w*.31,-Hh*.08);ctx.lineTo(-w*.31,-Hh*.08);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+// lights
+ctx.fillStyle='#fff7b0';ctx.fillRect(-w*.38,Hh*.52,w*.16,5*scale);ctx.fillRect(w*.22,Hh*.52,w*.16,5*scale);ctx.fillStyle='#ff2c2c';ctx.fillRect(-w*.34,Hh*.82,w*.19,5*scale);ctx.fillRect(w*.15,Hh*.82,w*.19,5*scale);
+if(player&&speed>8&&keys.shift){ctx.fillStyle='#37dfff';ctx.globalAlpha=.75;ctx.fillRect(-w*.28,Hh*.96,w*.12,Math.random()*20*scale+15*scale);ctx.fillRect(w*.16,Hh*.96,w*.12,Math.random()*20*scale+15*scale)}ctx.restore()}
+function drawCars(){for(const r of ai){let rz=r.z*roadLength+distance*.72;let rel=(rz-distance)%roadLength;if(rel<0)rel+=roadLength;let s=project(rz,r.lane,distance);if(s.p>.02&&s.p<.92){let curveShift=curveAt(rz)*W*.13*s.p;let cx=s.cx+s.w*r.lane*.65+curveShift;drawCar(cx,s.y-s.w*.12,s.w/W*1.8,r.c)}}drawCar(W*.5,H*.82,Math.min(W,H)/430,'#ffbf24',true)}
+
+function update(dt){if(state==='race'){let accelerating=keys.arrowup||keys.w||!!keys.touchgas;let canBoost=keys.shift&&boost>0&&speed>8;if(accelerating)speed+= (canBoost?210:130)*dt;else speed-=62*dt;if(canBoost){boost-=28*dt;speed=Math.min(speed,260)}else boost=Math.min(100,boost+9*dt);speed=Math.max(0,Math.min(speed,canBoost?260:205));let steer=(keys.arrowleft||keys.a?-1:0)+(keys.arrowright||keys.d?1:0);x+=steer*dt*(.65+speed/260*.6);x=Math.max(-1.25,Math.min(1.25,x));distance=(distance+speed*dt*1.18)%roadLength;if(distance<0)distance+=roadLength;let total=((distance/roadLength)|0)+lap-1; // lap based on crossing zero
+lap=Math.min(laps,Math.floor(distance/roadLength)+1); // unreliable but continuous reset handled below
+let previousLap=lap; }
+// lap uses accumulated race distance, independent of wrap
+updateRaceDistance();}
+let raceDistance=0, lastDistance=0;
+function updateRaceDistance(){if(state!=='race')return;let change=distance-lastDistance;if(change<-roadLength*.8)change+=roadLength;if(change>=0)raceDistance+=speed*.018*(change>100?1:1);lastDistance=distance;let newLap=Math.min(laps,Math.floor(raceDistance/roadLength)+1);lap=newLap;if(raceDistance>=roadLength*laps){state='finish';finishedAt=performance.now()-startTime;showFinish()}}
+
+function startRace(){document.getElementById('menu').classList.add('hidden');document.getElementById('finish').classList.add('hidden');distance=0;raceDistance=0;lastDistance=0;x=0;speed=0;boost=100;lap=1;state='count';let n=3;const cd=document.getElementById('countdown');cd.textContent=n;let iv=setInterval(()=>{n--;if(n>0)cd.textContent=n;if(n===0)cd.textContent='GO!';if(n<0){clearInterval(iv);cd.textContent='';state='race';startTime=performance.now()}},700)}
+function showFinish(){const pos=place();document.getElementById('finishPlace').textContent='P'+pos;document.getElementById('finishLabel').textContent=pos===1?'VICTORY':'RACE COMPLETE';document.getElementById('finishTime').textContent=format(finishedAt);document.getElementById('finish').classList.remove('hidden')}
+function format(ms){let m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000),z=Math.floor(ms%1000);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+String(z).padStart(3,'0')}
+function place(){let playerProgress=raceDistance;let standings=ai.map(r=>({p:r.z*roadLength+r.spd*raceDistance*.001,c:r})).sort((a,b)=>b.p-a.p);return 1+standings.filter(a=>a.p>playerProgress).length}
+document.getElementById('start').onclick=startRace;document.getElementById('again').onclick=startRace;
+let last=performance.now();function loop(now){let dt=Math.min(.033,(now-last)/1000);last=now;update(dt);draw();document.getElementById('speed').textContent=Math.round(speed);document.getElementById('boostfill').style.width=boost+'%';document.getElementById('lap').textContent='LAP '+lap+'/'+laps;if(state==='race')document.getElementById('time').textContent=format(now-startTime);let p=place(),suffix=p===1?'ST':p===2?'ND':p===3?'RD':'TH';document.getElementById('place').textContent=p;document.getElementById('suffix').textContent=suffix;requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script>
+</body>
+</html>
