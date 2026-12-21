@@ -1,0 +1,1 @@
+{"scripts":{"start":"npx serve -l 3002 ."},"dependencies":{"serve":"^14"}}
