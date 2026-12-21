@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Speed Circuit</title>
+  <style>
+    :root { --ink:#edf8ff; --cyan:#42daf5; --orange:#ffb52b; --red:#ff4d55; }
+    * { box-sizing:border-box; }
+    html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#05070a; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+    canvas { position:absolute; inset:0; width:100%; height:100%; }
+    .hud { position:absolute; inset:0; pointer-events:none; color:var(--ink); text-transform:uppercase; }
+    .topbar { position:absolute; left:28px; right:28px; top:22px; display:flex; justify-content:space-between; align-items:flex-start; }
+    .brand { display:flex; flex-direction:column; line-height:.82; filter:drop-shadow(0 3px 8px #000); }
+    .brand b { font-size:25px; letter-spacing:-1.5px; font-style:italic; }
+    .brand span { color:var(--cyan); font-size:10px; letter-spacing:5px; margin-left:3px; margin-top:8px; }
+    .lap { text-align:right; text-shadow:0 3px 10px #000; }
+    .lap small { display:block; color:#9daab3; font-size:10px; letter-spacing:3px; }
+    .lap strong { font-size:25px; letter-spacing:-1px; }
+    .lap strong em { color:var(--cyan); font-style:normal; }
+    .bottom { position:absolute; left:28px; right:28px; bottom:23px; display:flex; justify-content:space-between; align-items:flex-end; }
+    .speedbox { width:210px; }
+    .gear { display:flex; align-items:flex-end; gap:10px; }
+    .gear i { font-style:normal; font-size:76px; line-height:.72; font-weight:900; letter-spacing:-7px; text-shadow:0 4px 18px #000; }
+    .gear span { color:var(--cyan); font-size:10px; letter-spacing:3px; margin-bottom:5px; }
+    .meter { height:5px; margin-top:14px; background:rgba(255,255,255,.13); overflow:hidden; transform:skewX(-20deg); }
+    .meter div { height:100%; width:0; background:linear-gradient(90deg,var(--cyan),var(--orange),var(--red)); box-shadow:0 0 12px var(--cyan); }
+    .position { text-align:right; text-shadow:0 3px 10px #000; }
+    .position small { display:block; color:#9daab3; font-size:10px; letter-spacing:3px; }
+    .position strong { font-size:42px; line-height:.9; }
+    .position strong sup { font-size:13px; color:var(--cyan); vertical-align:top; }
+    .controls { position:absolute; left:50%; bottom:24px; transform:translateX(-50%); color:#aab8bf; font-size:9px; letter-spacing:2px; text-align:center; opacity:.8; }
+    .controls kbd { display:inline-grid; place-items:center; min-width:24px; height:24px; margin:0 3px; border:1px solid rgba(255,255,255,.22); border-radius:4px; background:rgba(5,9,12,.65); color:white; font:700 11px/1 system-ui; }
+    .flash { position:absolute; inset:0; background:radial-gradient(circle,transparent 35%,rgba(66,218,245,.2)); opacity:0; transition:opacity .12s; }
+    .centerMsg { position:absolute; left:50%; top:48%; transform:translate(-50%,-50%) skewX(-5deg); text-align:center; opacity:0; transition:.25s; text-shadow:0 5px 25px #000; }
+    .centerMsg.show { opacity:1; }
+    .centerMsg strong { display:block; font-size:clamp(42px,8vw,92px); line-height:.9; font-style:italic; letter-spacing:-5px; }
+    .centerMsg span { color:var(--cyan); letter-spacing:8px; font-size:11px; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div class="hud">
+    <div class="topbar">
+      <div class="brand"><b>SPEED</b><span>CIRCUIT</span></div>
+      <div class="lap"><small>Lap <span id="lapNum">1</span> / 3</small><strong><em id="lapTime">00:00.000</em></strong></div>
+    </div>
+    <div class="centerMsg" id="msg"><strong>3</strong><span>GET READY</span></div>
+    <div class="flash" id="flash"></div>
+    <div class="bottom">
+      <div class="speedbox">
+        <div class="gear"><i id="speed">000</i><span>KM/H</span></div>
+        <div class="meter"><div id="speedMeter"></div></div>
+      </div>
+      <div class="controls"><kbd>←</kbd><kbd>→</kbd> steer &nbsp; <kbd>↑</kbd> accelerate &nbsp; <kbd>↓</kbd> brake</div>
+      <div class="position"><small>Position</small><strong id="pos">1<sup>ST</sup></strong></div>
+    </div>
+  </div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const keys={};
+addEventListener('keydown',e=>{keys[e.key]=true});addEventListener('keyup',e=>{keys[e.key]=false});
+let speed=0,roadX=0,distance=0,laps=1,startTime=performance.now(),countdown=3,started=false,finished=false;
+const rivals=[{x:-.72,c:'#ff4d55',z:70},{x:.78,c:'#ffb52b',z:35},{x:-.18,c:'#8d72ff',z:120}];
+const stars=Array.from({length:55},(_,i)=>({x:(i*83%997)/997,y:(i*47%991)/991,s:.4+(i%4)*.35}));
+const msg=document.getElementById('msg');
+function segmentColor(n){return n%18<9?'#171a1d':'#141719'}
+function project(z,x){const horizon=H*.36,scale=1/(.05+z/900);const y=horizon+(H-horizon)*(1-Math.pow(.56,z/700));const cx=W/2+roadX*W*.12;return{x:cx+x*W*.38*(1-Math.pow(.76,z/650)),y,scale}}
+function drawRoad(){
+  ctx.fillStyle='#090c10';ctx.fillRect(0,0,W,H);
+  stars.forEach(s=>ctx.fillRect(s.x*W,s.y*H*.34,s.s,s.s));
+  ctx.fillStyle='#182127';ctx.fillRect(0,H*.34,W,H*.66);
+  for(let i=0;i<100;i++){
+    const z=((i*38-distance*.9)%3800+3800)%3800;
+    if(z<20)continue; const p1=project(z,1),p2=project(z,-1);
+    const nextZ=z+48,pn1=project(nextZ,1),pn2=project(nextZ,-1);
+    ctx.fillStyle=segmentColor(Math.floor((z+distance)/180));ctx.beginPath();ctx.moveTo(pn2.x,pn2.y);ctx.lineTo(pn1.x,pn1.y);ctx.lineTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.closePath();ctx.fill();
+  }
+  // curbs and shoulder
+  for(let i=0;i<42;i++){const z=((i*95-distance*.9)%3990+3990)%3990;if(z<15)continue;const a=project(z,-1),b=project(z+95,-1),c=project(z+95,-1.18),d=project(z,-1.18);ctx.fillStyle=i%2?'#e43d46':'#ecebe6';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.fill();const ar=project(z,1),br=project(z+95,1),cr=project(z+95,1.18),dr=project(z,-1.18);ctx.fillStyle=i%2?'#e43d46':'#ecebe6';ctx.beginPath();ctx.moveTo(ar.x,ar.y);ctx.lineTo(br.x,br.y);ctx.lineTo(cr.x,cr.y);ctx.lineTo(dr.x,dr.y);ctx.fill()}
+  // roadside posts
+  for(let i=0;i<16;i++){const z=((i*230-distance*.9)%3680+3680)%3680;if(z<30)continue;[-1.34,1.34].forEach(side=>{const p=project(z,side);const s=Math.max(.3,1.6-p.y/700);ctx.fillStyle='#dce8e9';ctx.fillRect(p.x-s*3,p.y-s*38,s*6,s*38);ctx.fillStyle='#ffb52b';ctx.fillRect(p.x-s*5,p.y-s*38,s*10,s*7)})}
+}
+function drawRival(r){const z=((r.z-distance*.15)%500+500)%500; if(z<20||z>470)return;const p=project(z,r.x);const s=Math.max(.12,(1-z/500)*1.7);ctx.save();ctx.translate(p.x,p.y);ctx.scale(s,s);ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,10,42,8,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=r.c;ctx.beginPath();ctx.moveTo(-34,5);ctx.lineTo(-27,-22);ctx.lineTo(-13,-29);ctx.lineTo(13,-29);ctx.lineTo(27,-22);ctx.lineTo(34,5);ctx.lineTo(24,20);ctx.lineTo(-24,20);ctx.closePath();ctx.fill();ctx.fillStyle='#101318';ctx.fillRect(-28,-2,56,8);ctx.fillStyle='#9feaff';ctx.fillRect(-17,-21,34,7);ctx.fillStyle='#050709';ctx.fillRect(-31,10,12,12);ctx.fillRect(19,10,12,12);ctx.restore()}
+function drawCar(){const x=W/2+roadX*W*.12,y=H*.78,s=Math.min(W,H)/720;ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(0,30,82,18,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e9f2f3';ctx.beginPath();ctx.moveTo(-62,24);ctx.lineTo(-54,-31);ctx.lineTo(-32,-52);ctx.lineTo(32,-52);ctx.lineTo(54,-31);ctx.lineTo(62,24);ctx.lineTo(46,50);ctx.lineTo(-46,50);ctx.closePath();ctx.fill();ctx.fillStyle='#42daf5';ctx.beginPath();ctx.moveTo(-38,-20);ctx.lineTo(-27,-45);ctx.lineTo(27,-45);ctx.lineTo(38,-20);ctx.lineTo(27,8);ctx.lineTo(-27,8);ctx.closePath();ctx.fill();ctx.fillStyle='#16252b';ctx.beginPath();ctx.moveTo(-22,-41);ctx.lineTo(22,-41);ctx.lineTo(31,-19);ctx.lineTo(-31,-19);ctx.closePath();ctx.fill();ctx.fillStyle='#101318';ctx.fillRect(-68,-2,18,42);ctx.fillRect(50,-2,18,42);ctx.fillStyle='#ffb52b';ctx.fillRect(-38,39,76,7);ctx.restore()}
+function update(dt){if(!started||finished)return;const accel=keys.ArrowUp||keys.w;const brake=keys.ArrowDown||keys.s;const left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d; if(accel)speed+=90*dt;else speed-=28*dt;if(brake)speed-=125*dt;speed=Math.max(0,Math.min(248,speed));if(left)roadX-=dt*(.65+speed/260);if(right)roadX+=dt*(.65+speed/260);roadX=Math.max(-.72,Math.min(.72,roadX));distance+=speed*dt*1.7;if(distance>8500){distance=0;laps++;if(laps>3){finished=true;document.getElementById('msg').classList.add('show');document.querySelector('#msg strong').textContent='FINISH';document.querySelector('#msg span').textContent='FINAL RESULT  1ST'}else startTime=performance.now()}
+  document.getElementById('speed').textContent=String(Math.round(speed)).padStart(3,'0');document.getElementById('speedMeter').style.width=(speed/248*100)+'%';document.getElementById('lapNum').textContent=laps;if(!finished){const ms=performance.now()-startTime;const m=Math.floor(ms/60000),s=Math.floor(ms/1000)%60,x=ms%1000;document.getElementById('lapTime').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(Math.floor(x)).padStart(3,'0')}`}}
+let last=performance.now();function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);drawRoad();rivals.forEach(drawRival);drawCar();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+setTimeout(()=>{let n=3;const el=msg.querySelector('strong');msg.classList.add('show');const tick=setInterval(()=>{n--;if(n>0){el.textContent=n}else{clearInterval(tick);el.textContent='GO';msg.querySelector('span').textContent='FULL THROTTLE';setTimeout(()=>msg.classList.remove('show'),600);started=true;startTime=performance.now()}},750)},300);
+</script>
+</body>
+</html>
