@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Racing World</title>
+  <style>
+    :root { --ink:#07111f; --cyan:#42e8d5; --lime:#baff29; --orange:#ff9d27; }
+    * { box-sizing:border-box; }
+    body { margin:0; overflow:hidden; background:#07111f; color:white; font-family:Inter,Arial,sans-serif; }
+    canvas { display:block; width:100vw; height:100vh; }
+    #hud { position:absolute; inset:0; pointer-events:none; padding:24px 28px; }
+    #brand { font-size:15px; letter-spacing:5px; font-weight:900; text-transform:uppercase; text-shadow:0 2px 12px #000; }
+    #brand b { color:var(--lime); }
+    #speed { position:absolute; right:34px; bottom:28px; text-align:right; }
+    #speed .num { font-size:58px; line-height:.82; font-weight:900; font-style:italic; letter-spacing:-4px; }
+    #speed .unit { color:#9fb3c5; font-size:12px; letter-spacing:3px; margin-top:10px; }
+    #lap { position:absolute; left:28px; bottom:30px; }
+    #lap small { display:block; color:#9fb3c5; letter-spacing:3px; font-size:11px; margin-bottom:5px; }
+    #lap strong { font-size:24px; font-style:italic; }
+    #pause { position:absolute; left:28px; top:58px; color:#b9c8d6; font-size:11px; letter-spacing:2px; }
+    #countdown { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:120px; font-weight:950; font-style:italic; text-shadow:0 12px 40px #000; }
+    #finish { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); text-align:center; display:none; pointer-events:auto; }
+    #finish h1 { font-size:64px; margin:0 0 8px; font-style:italic; }
+    #finish p { color:#b9c8d6; margin:0 0 22px; }
+    button { pointer-events:auto; border:0; background:var(--lime); color:#07111f; padding:14px 24px; font-weight:900; letter-spacing:2px; transform:skew(-8deg); cursor:pointer; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div id="brand">RACING <b>WORLD</b></div>
+    <div id="pause">P — PAUSE</div>
+    <div id="lap"><small>LAP</small><strong><span id="lapNow">1</span>/3</strong></div>
+    <div id="speed"><div class="num"><span id="speedNum">000</span></div><div class="unit">KM/H</div></div>
+  </div>
+  <div id="countdown">3</div>
+  <div id="finish"><h1>FINISH!</h1><p id="timeText"></p><button id="again">RACE AGAIN</button></div>
+
+<script>
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+let W,H,DPR;
+function resize(){ DPR=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; canvas.width=W*DPR; canvas.height=H*DPR; canvas.style.width=W+'px'; canvas.style.height=H+'px'; ctx.setTransform(DPR,0,0,DPR,0,0); }
+addEventListener('resize',resize); resize();
+
+const keys={}; addEventListener('keydown',e=>{keys[e.key.toLower, 0]=true; if(e.key==='p'||e.key==='P') paused=!paused; if(e.key.toLowerCase==='r') reset();});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true; if(e.key.toLowerCase()==='p') paused=!paused;});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+let player={x:0,speed:0,steer:0}, roadOffset=0, distance=0, lap=1, paused=false, started=false, startTime=0, countdown=3, finished=false;
+const obstacles=[];
+for(let i=0;i<18;i++) obstacles.push({z:300+i*360+Math.random()*180,x:(Math.random()*2-1)*0.72,type:Math.random()<.18?'oil':'cone'});
+
+function reset(){ player={x:0,speed:0,steer:0}; roadOffset=0; distance=0; lap=1; countdown=3; started=false; finished=false; paused=false; document.getElementById('finish').style.display='none'; obstacles.forEach((o,i)=>{o.z=300+i*360+Math.random()*180;o.x=(Math.random()*2-1)*0.72;}); }
+document.getElementBy('again')?.addEventListener('click',reset);
+
+function project(x,z){
+  const horizon=H*.36, near=H*.98;
+  const t=Math.max(0,1-z/2400);
+  const p=Math.pow(t,1.55);
+  const y=horizon+(near-horizon)*p;
+  const roadW=W*(.09+.48*p);
+  return {x:W/2+x*roadW/2,y,scale:p,roadW};
+}
+
+function polygon(points,fill){ ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill(); }
+
+function drawBackground(){
+  const sky=ctx.createLinearGradient(0,0,0,H*.55); sky.addColorStop(0,'#071a31');sky.addColorStop(.7,'#235c78');sky.addColorStop(1,'#7ea7a1');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#f1c98b';ctx.beginPath();ctx.arc(W*.78,H*.15,38,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#b8ccc5';ctx.beginPath();ctx.moveTo(0,H*.36);ctx.lineTo(W*.13,H*.25);ctx.lineTo(W*.29,H*.36);ctx.lineTo(W*.42,H*.23);ctx.lineTo(W*.58,H*.36);ctx.lineTo(W*.75,H*.25);ctx.lineTo(W,H*.36);ctx.lineTo(W,H*.55);ctx.lineTo(0,H*.55);ctx.fill();
+  ctx.fillStyle='#3b7a73';ctx.fillRect(0,H*.36,W,H*.19);
+}
+
+function drawRoad(){
+  const horizon=H*.36, segments=90;
+  ctx.fillStyle='#101a20';ctx.fillRect(0,horizon,W,H-horizon);
+  for(let i=segments;i>=0;i--){
+    let z1=i*28, z2=(i+1)*28;
+    let p1=project(0,z1),p2=project(0,z2);
+    if(p1.y<p2.y){
+      let c=(i+Math.floor(roadOffset/28))%2 ? '#263139':'#2c393f';
+      polygon([[W/2-p1.roadW/2,p1.y],[W/2+p1.roadW/2,p1.y],[W/2+p2.roadW/2,p2.y],[W/2-p2.roadW/2,p2.y]],c);
+      if(i%12===Math.floor(roadOffset/28)%12){
+        polygon([[W/2-p1.roadW*.58,p1.y],[W/2-p1.roadW*.54,p1.y],[W/2-p2.roadW*.54,p2.y],[W/2-p2.roadW*.58,p2.y]],'#c7d0c9');
+        polygon([[W/2+p1.roadW*.54,p1.y],[W/2+p1.roadW*.58,p1.y],[W/2+p2.roadW*.58,p2.y],[W/2+p2.roadW*.54,p2.y]],'#c7d0c9');
+      }
+    }
+  }
+  // curving center dashes
+  for(let i=0;i<60;i+=4){ let z=i*38-(roadOffset%152); if(z<20||z>2400)continue; let p=project(0,z);ctx.fillStyle='#e9eee7';ctx.fillRect(p.x-p.roadW*.012,p.y-p.scale*8,p.roadW*.024,p.scale*38); }
+}
+
+function drawCone(o,p){
+  let s=p.scale*68; ctx.fillStyle='#ebedf0';ctx.fillRect(p.x-s*.55,p.y-s*.12,s*1.1,s*.12);
+  ctx.fillStyle='#ff7a1a';ctx.beginPath();ctx.moveTo(p.x,p.y-s);ctx.lineTo(p.x-s*.28,p.y-s*.18);ctx.lineTo(p.x+s*.28,p.y-s*.18);ctx.fill();
+  ctx.fillStyle='#f3f5ef';ctx.fillRect(p.x-s*.18,p.y-s*.62,s*.36,s*.11);
+}
+function drawOil(o,p){ let s=p.scale*70; ctx.fillStyle='#05080a';ctx.beginPath();ctx.ellipse(p.x,p.y-s*.05,s*.42,s*.18,-.2,0,Math.PI*2);ctx.fill(); }
+
+function drawCar(){
+  const x=W/2+player.x*W*.28, y=H*.82, lean=player.steer*-18;
+  ctx.save();ctx.translate(x,y);ctx.rotate(lean*Math.PI/180);
+  ctx.fillStyle='#071018';ctx.fillRect(-82,-5,35,92);ctx.fillRect(47,-5,35,92);
+  ctx.fillStyle='#0d1218';ctx.beginPath();ctx.moveTo(-70,-15);ctx.quadraticCurveTo(-58,-90,0,-112);ctx.quadraticCurveTo(58,-90,70,-15);ctx.lineTo(75,58);ctx.lineTo(-75,58);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#f2f5ed';ctx.beginPath();ctx.moveTo(-62,-12);ctx.lineTo(-48,-74);ctx.quadraticCurveTo(0,-96,48,-74);ctx.lineTo(62,-12);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ff9b24';ctx.beginPath();ctx.moveTo(-64,-10);ctx.lineTo(-48,-28);ctx.lineTo(-52,18);ctx.lineTo(-68,25);ctx.fill();ctx.beginPath();ctx.moveTo(64,-10);ctx.lineTo(48,-28);ctx.lineTo(52,18);ctx.lineTo(68,25);ctx.fill();
+  ctx.fillStyle='#202d35';ctx.beginPath();ctx.moveTo(-42,-62);ctx.lineTo(42,-62);ctx.lineTo(30,-20);ctx.lineTo(-30,-20);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#b7ff27';ctx.fillRect(-70,38,140,9);ctx.fillStyle='#ff3348';ctx.fillRect(-51,53,24,8);ctx.fillRect(27,53,24,8);
+  ctx.restore();
+}
+
+let last=performance.now();
+function update(dt){
+  if(!started||paused||finished){return;}
+  let acc=(keys['arrowup']||keys['w'])?32:0, brake=(keys['arrowdown']||keys['s'])?55:18;
+  player.speed += (acc>0?acc:-brake)*dt;
+  player.speed=Math.max(0,Math.min(player.speed,240));
+  let steer=((keys['arrowleft']||keys['a'])?-1:0)+((keys['arrowright']||keys['d'])?1:0);
+  player.steer+=(steer-player.steer)*Math.min(1,dt*7);
+  player.x+=player.steer*dt*(.55+player.speed/180);
+  player.x=Math.max(-1.05,Math.min(1.05,player.x));
+  if(player.speed>60&&Math.abs(player.x)>1){player.speed-=38*dt;}
+  roadOffset+=(player.speed*dt*.8); distance+=player.speed*dt*.004;
+  for(const o of obstacles){
+    o.z-=player.speed*dt*.9;
+    if(o.z<20){ o.z+=2400; o.x=(Math.random()*2-1)*.72; }
+    if(o.z<80&&o.z>20&&Math.abs(o.x-player.x)<.22){player.speed*=.92;}
+  }
+  let nextLap=Math.floor(distance/9)+1; if(nextLap>lap){lap=Math.min(3,nextLap);document.getElementById('lapNow').textContent=lap;}
+  if(lap>=3&&distance>=27){finished=true;document.getElementById('finish').style.display='block';document.getElementById('timeText').textContent='TIME '+Math.floor((performance.now()-startTime)/1000)+' SEC';}
+}
+
+function loop(now){let dt=Math.min(.033,(now-last)/1000);last=now;
+  if(!started&&countdown>0){ countdown-=dt; if(countdown<0) {started=true;startTime=performance.now();document.getElementById('countdown').style.display='none';} else document.getElementById('countdown').textContent=Math.ceil(countdown); }
+  update(dt); drawBackground();drawRoad();
+  const visible=obstacles.filter(o=>o.z>20&&o.z<2400).sort((a,b)=>b.z-a.z);
+  for(const o of visible){let p=project(o.x,o.z); if(o.type==='oil')drawOil(o,p);else drawCone(o,p);}
+  drawCar();
+  document.getElementById('speedNum').textContent=String(Math.round(player.speed)).padStart(3,'0');
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
