@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Fast Track</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game" aria-label="Fast Track racing game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="topbar">
+      <div class="brand"><span class="mark"></span> FAST TRACK</div>
+      <button id="pauseBtn" class="icon-btn" aria-label="Pause">Ⅱ</button>
+    </div>
+    <div class="speedPanel">
+      <div id="speed">184</div>
+      <span>KM/H</span>
+    </div>
+    <div class="raceStats">
+      <div><span>POSITION</span><strong id="position">1<small>/6</small></strong></div>
+      <div><span>LAP</span><strong id="lap">1<small>/3</small></strong></div>
+    </div>
+    <div class="boost"><span>NITRO</span><div class="boostTrack"><i id="boostFill"></i></div></div>
+  </div>
+
+  <div id="countdown"></div>
+
+  <section id="menu" class="overlay visible">
+    <div class="menuPanel">
+      <div class="title"><span>FAST</span><b>TRACK</b></div>
+      <p>NEON CIRCUIT • NIGHT RUN</p>
+      <button id="startBtn" class="primary"><span>START RACE</span><i>›</i></button>
+      <button id="howBtn" class="secondary">HOW TO PLAY</button>
+      <div class="menuStats">
+        <div><span>BEST LAP</span><strong id="bestLap">--:--.--</strong></div>
+        <div><span>TOP SPEED</span><strong id="topSpeed">0 <small>KM/H</small></strong></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pauseMenu" class="overlay">
+    <div class="dialog">
+      <small>RACE PAUSED</small>
+      <h2>Catch your breath.</h2>
+      <button id="resumeBtn" class="primary">RESUME</button>
+      <button id="restartBtn" class="secondary">RESTART RACE</button>
+    </div>
+  </section>
+
+  <section id="howMenu" class="overlay">
+    <div class="dialog how">
+      <small>DRIVER'S GUIDE</small>
+      <h2>Own the road.</h2>
+      <div class="keys"><kbd>←</kbd><kbd>→</kbd><span>Steer</span></div>
+      <div class="keys"><kbd>↑</kbd><span>Accelerate</span></div>
+      <div class="keys"><kbd>↓</kbd><span>Brake</span></div>
+      <div class="keys"><kbd>SPACE</kbd><span>Nitro</span></div>
+      <button id="closeHowBtn" class="primary">GOT IT</button>
+    </div>
+  </section>
+
+  <section id="finishMenu" class="overlay">
+    <div class="dialog">
+      <small id="finishKicker">RACE COMPLETE</small>
+      <h2 id="finishTitle">VICTORY</h2>
+      <div class="finishTime"><span>FINAL TIME</span><strong id="finalTime">00:00.00</strong></div>
+      <button id="raceAgainBtn" class="primary">RACE AGAIN</button>
+    </div>
+  </section>
+
+  <div id="mobileControls">
+    <button id="leftBtn" aria-label="Steer left">‹</button>
+    <button id="nitroBtn" aria-label="Nitro">⚡</button>
+    <button id="rightBtn" aria-label="Steer right">›</button>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
