@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Speed Horizon</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="topbar">
+    <div class="brand"><i></i><span>SPEED<br><b>HORIZON</b></span></div>
+    <div class="position"><small>POSITION</small><strong id="place">1<em>/6</em></strong></div>
+    <div class="lap"><small>LAP</small><strong id="lap">1<em>/3</em></strong></div>
+  </div>
+  <div class="speedbox"><strong id="speed">000</strong><span>KM/H</span></div>
+  <div class="gear"><span>GEAR</span><strong id="gear">1</strong></div>
+  <div class="nitro"><span>N₂O</span><div><i id="nitrobar"></i></div></div>
+  <div class="race-time"><small>TIME</small><strong id="time">00:00.000</strong></div>
+</div>
+<div id="start" class="overlay">
+  <div class="panel">
+    <div class="eyebrow">CHAMPIONSHIP // ROUND 01</div>
+    <h1>SPEED<br><em>HORIZON</em></h1>
+    <p>NEON COAST CIRCUIT</p>
+    <button id="go">START RACE <span>›</span></button>
+    <div class="keys"><b>← →</b> STEER &nbsp;&nbsp; <b>↑</b> ACCELERATE &nbsp;&nbsp; <b>↓</b> BRAKE &nbsp;&nbsp; <b>SPACE</b> NITRO</div>
+  </div>
+</div>
+<div id="countdown"></div>
+<div id="finish" class="overlay hidden"><div class="panel"><div class="eyebrow">RACE COMPLETE</div><h1 id="finishTitle">VICTORY</h1><p id="finishTime"></p><button id="again">RACE AGAIN <span>↻</span></button></div></div>
+<div class="mobile" id="mobile">
+  <button data-key="left">‹</button><button data-key="right">›</button>
+  <button class="brake" data-key="down">BRAKE</button><button class="go" data-key="up">GO</button>
+  <button class="boost" data-key="boost">N₂O</button>
+</div>
+<script src="game.js"></script>
+</body></html>
