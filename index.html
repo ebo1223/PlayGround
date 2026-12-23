@@ -24,6 +24,10 @@
     #finish h1 { font-size:64px; margin:0 0 8px; font-style:italic; }
     #finish p { color:#b9c8d6; margin:0 0 22px; }
     button { pointer-events:auto; border:0; background:var(--lime); color:#07111f; padding:14px 24px; font-weight:900; letter-spacing:2px; transform:skew(-8deg); cursor:pointer; }
+    #pauseOverlay { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(7,17,31,.55); font-size:60px; font-weight:950; font-style:italic; letter-spacing:-2px; }
+    #controls { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); display:flex; gap:8px; opacity:.8; }
+    .touch { display:none; width:56px; height:56px; border:1px solid rgba(255,255,255,.35); border-radius:50%; background:rgba(7,17,31,.48); color:white; font-size:20px; font-weight:900; pointer-events:auto; }
+    @media (pointer:coarse) { #controls { display:flex; } .touch { display:block; } }
   </style>
 </head>
 <body>
@@ -35,7 +39,9 @@
     <div id="speed"><div class="num"><span id="speedNum">000</span></div><div class="unit">KM/H</div></div>
   </div>
   <div id="countdown">3</div>
+  <div id="pauseOverlay">PAUSED</div>
   <div id="finish"><h1>FINISH!</h1><p id="timeText"></p><button id="again">RACE AGAIN</button></div>
+  <div id="controls"><button class="touch" data-key="a">‹</button><button class="touch" data-key="w">▲</button><button class="touch" data-key="s">▼</button><button class="touch" data-key="d">›</button></div>
 
 <script>
 const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
@@ -43,16 +49,24 @@ let W,H,DPR;
 function resize(){ DPR=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; canvas.width=W*DPR; canvas.height=H*DPR; canvas.style.width=W+'px'; canvas.style.height=H+'px'; ctx.setTransform(DPR,0,0,DPR,0,0); }
 addEventListener('resize',resize); resize();
 
-const keys={}; addEventListener('keydown',e=>{keys[e.key.toLower, 0]=true; if(e.key==='p'||e.key==='P') paused=!paused; if(e.key.toLowerCase==='r') reset();});
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true; if(e.key.toLowerCase()==='p') paused=!paused;});
+const keys={};
+addEventListener('keydown',e=>{ const k=e.key.toLowerCase(); keys[k]=true; if(k==='p') togglePause(); if(k==='r') reset(); });
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+document.querySelectorAll('.touch').forEach(btn=>{
+  const k=btn.dataset.key;
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;});
+  btn.addEventListener('pointerup',()=>keys[k]=false);
+  btn.addEventListener('pointerleave',()=>keys[k]=false);
+});
 
 let player={x:0,speed:0,steer:0}, roadOffset=0, distance=0, lap=1, paused=false, started=false, startTime=0, countdown=3, finished=false;
 const obstacles=[];
 for(let i=0;i<18;i++) obstacles.push({z:300+i*360+Math.random()*180,x:(Math.random()*2-1)*0.72,type:Math.random()<.18?'oil':'cone'});
 
-function reset(){ player={x:0,speed:0,steer:0}; roadOffset=0; distance=0; lap=1; countdown=3; started=false; finished=false; paused=false; document.getElementById('finish').style.display='none'; obstacles.forEach((o,i)=>{o.z=300+i*360+Math.random()*180;o.x=(Math.random()*2-1)*0.72;}); }
-document.getElementBy('again')?.addEventListener('click',reset);
+function togglePause(){ if(!finished) { paused=!paused; document.getElementById('pauseOverlay').style.display=paused?'flex':'none'; } }
+function reset(){ player={x:0,speed:0,steer:0}; roadOffset=0; distance=0; lap=1; countdown=3; started=false; finished=false; paused=false; document.getElementById('finish').style.display='none'; document.getElementById('countdown').style.display='flex'; document.getElementById('pauseOverlay').style.display='none'; document.getElementById('lapNow').textContent='1'; obstacles.forEach((o,i)=>{o.z=300+i*360+Math.random()*180;o.x=(Math.random()*2-1)*0.72;}); }
+document.getElementById('again').addEventListener('click',reset);
 
 function project(x,z){
   const horizon=H*.36, near=H*.98;
