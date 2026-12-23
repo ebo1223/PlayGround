@@ -1,0 +1,45 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Rajdhani:wght@600;700&display=swap');
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background:#05070b; font-family:'Rajdhani', sans-serif; color:#fff; }
+canvas { display:block; width:100%; height:100%; }
+#hud { position:fixed; inset:0; pointer-events:none; text-shadow:0 2px 10px #000; }
+.topbar { position:absolute; top:28px; left:38px; right:38px; display:flex; align-items:flex-start; justify-content:space-between; }
+.brand { font-family:'Barlow Condensed', sans-serif; font-size:23px; line-height:.82; letter-spacing:1px; transform:skew(-7deg); }
+.brand span { display:block; color:#f5fbff; font-weight:800; }
+.brand b { color:#ff5b18; font-size:31px; }
+.race-meta { display:flex; align-items:center; gap:12px; font-family:'Barlow Condensed', sans-serif; font-size:17px; font-weight:700; letter-spacing:2px; }
+.race-meta i { height:16px; width:1px; background:#ff5b18; transform:skew(-12deg); }
+.progress-wrap { position:absolute; top:82px; left:38px; right:38px; height:3px; background:rgba(255,255,255,.12); transform:skew(-20deg); }
+#progress { height:100%; width:0%; background:linear-gradient(90deg,#ffb000,#ff3d12); box-shadow:0 0 12px #ff5b18; }
+.bottom-left { position:absolute; left:38px; bottom:28px; display:flex; align-items:flex-end; gap:16px; }
+.speed strong { font-family:'Barlow Condensed', sans-serif; font-size:72px; font-style:italic; line-height:.72; display:block; letter-spacing:-3px; }
+.speed small { display:block; margin-top:10px; font-size:11px; letter-spacing:3px; color:#ffb16f; }
+.gear { border-left:2px solid #ff5b18; padding-left:10px; margin-bottom:2px; color:#9eabb5; font-size:11px; letter-spacing:2px; }
+.gear b { display:block; color:white; font-family:'Barlow Condensed'; font-size:29px; }
+.bottom-right { position:absolute; right:38px; bottom:32px; width:210px; }
+.nitro-label { display:flex; justify-content:space-between; font-size:12px; letter-spacing:2px; margin-bottom:7px; }
+.nitro-label b { color:#4eeaff; }
+.nitro { height:8px; background:rgba(255,255,255,.12); transform:skew(-20deg); border:1px solid rgba(255,255,255,.12); }
+#nitroFill { height:100%; width:100%; background:linear-gradient(90deg,#00aaff,#70efff); box-shadow:0 0 14px #36cfff; }
+#controls { position:absolute; bottom:36px; left:50%; transform:translateX(-50%); display:flex; gap:18px; color:rgba(255,255,255,.48); font-size:10px; letter-spacing:1px; white-space:nowrap; }
+#controls span:first-child { color:#fff; }
+#countdown { position:absolute; inset:0; display:grid; place-items:center; font-family:'Barlow Condensed'; font-size:150px; font-style:italic; font-weight:800; color:#fff; opacity:0; transform:scale(.7); }
+#countdown.show { animation:count .85s ease-out; }
+@keyframes count { 0%{opacity:0;transform:scale(.7)} 18%{opacity:1} 75%{opacity:1;transform:scale(1)} 100%{opacity:0;transform:scale(1.2)} }
+.overlay { position:absolute; z-index:5; inset:0; display:grid; place-items:center; background:radial-gradient(circle at 50% 55%,rgba(12,18,24,.2),rgba(3,5,8,.82)); transition:.35s; }
+.overlay.hidden { opacity:0; visibility:hidden; pointer-events:none; }
+.start-card { position:relative; width:min(560px,calc(100% - 40px)); text-align:center; padding:42px 30px 34px; border-top:1px solid rgba(255,255,255,.22); border-bottom:1px solid rgba(255,255,255,.12); background:linear-gradient(90deg,transparent,rgba(7,10,14,.78) 18%,rgba(7,10,14,.78) 82%,transparent); }
+.eyebrow { color:#ff7527; font-size:12px; letter-spacing:7px; }
+.start-card h1 { margin:12px 0 4px; font-family:'Barlow Condensed'; font-size:82px; line-height:.9; letter-spacing:-3px; transform:skew(-8deg); text-shadow:8px 8px 0 rgba(255,60,10,.12); }
+.start-card h1 em { color:#ff5b18; font-style:italic; }
+.start-card p { color:#adb5bc; margin:18px 0 28px; }
+button { pointer-events:auto; border:0; padding:15px 34px; color:white; background:linear-gradient(135deg,#ff7a1b,#e83d12); font-family:'Barlow Condensed'; font-size:18px; font-weight:800; letter-spacing:2px; transform:skew(-8deg); box-shadow:0 10px 30px rgba(255,66,12,.22); cursor:pointer; }
+button:hover { filter:brightness(1.15); transform:skew(-8deg) translateY(-2px); }
+.keys { margin-top:24px; color:#73808a; font-size:10px; letter-spacing:1px; }
+.keys b { color:#cbd4da; }
+.stats { display:flex; justify-content:center; gap:60px; margin:25px 0; }
+.stats div { display:flex; flex-direction:column; }
+.stats small { color:#87949d; letter-spacing:3px; }
+.stats b { font-family:'Barlow Condensed'; font-size:25px; }
+.result-card h1 { font-size:66px; }
+@media(max-width:700px){ .topbar{left:20px;right:20px}.progress-wrap{left:20px;right:20px}.bottom-left{left:20px}.bottom-right{right:20px;width:150px}.speed strong{font-size:58px}#controls{display:none}.start-card h1{font-size:62px}.race-meta{font-size:14px} }
