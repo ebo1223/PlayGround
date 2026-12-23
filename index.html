@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Ultimate Drift</title>
+  <style>
+    :html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090a0d;font-family:Impact,"Arial Black",system-ui,sans-serif;touch-action:none}
+    canvas{display:block;width:100%;height:100%}
+    #ui{position:fixed;inset:0;pointer-events:none;color:white}
+    .hud{position:absolute;top:26px;left:32px;text-shadow:0 2px 10px #000}
+    .hud small{display:block;font:700 13px Arial,sans-serif;letter-spacing:3px;color:#bac1ca}.hud b{display:block;font-size:48px;line-height:.95;font-style:italic}.hud.right{left:auto;right:32px;text-align:right}.hud.right b{font-size:34px;color:#ff2f74}
+    #combo{position:absolute;right:34px;bottom:72px;text-align:right;opacity:0;transform:scale(.8);transition:.12s}.show{opacity:1!important;transform:scale(1)!important}#combo b{display:block;font-size:74px;line-height:.8;color:#fff;text-shadow:4px 4px 0 #ff2f74}#combo span{font:900 16px Arial,sans-serif;letter-spacing:4px;color:#ffcf40}
+    #menu{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,rgba(8,9,12,.15),rgba(8,9,12,.92));pointer-events:auto;transition:.25s}.panel{text-align:center;transform:skew(-3deg)}.brand{font-size:clamp(58px,10vw,118px);line-height:.78;font-style:italic;letter-spacing:-5px;text-shadow:6px 7px 0 #ff2f74}.brand span{display:block;color:#ffcf40;font-size:.35em;letter-spacing:16px;margin:17px 0 26px}.tag{font:700 14px Arial,sans-serif;letter-spacing:6px;color:#ccd1db;margin-bottom:28px}.btn{border:0;background:#ffcf40;color:#111;width:220px;height:58px;font:900 18px Arial,sans-serif;letter-spacing:3px;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);cursor:pointer}.btn:hover{background:white}.controls{margin-top:24px;font:700 11px Arial,sans-serif;color:#969da9;letter-spacing:2px}.controls kbd{background:#20232a;border:1px solid #464b55;color:#fff;padding:5px 7px;margin:0 3px}
+    #count{position:absolute;inset:0;display:grid;place-items:center;font-size:170px;color:#ffcf40;font-style:italic;text-shadow:8px 8px 0 #ff2f74}.hidden{display:none!important}
+    #toast{position:absolute;left:50%;bottom:42px;transform:translateX(-50%);font:900 13px Arial,sans-serif;letter-spacing:4px;color:#ffcf40}
+    #mobile{display:none;position:absolute;inset:auto 18px 20px 18px;height:82px;justify-content:space-between}.pad{pointer-events:auto;width:82px;height:82px;border:2px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(10,12,16,.48);color:#fff;font-size:27px}.pad.wide{width:68px;border-radius:18px}.pad:active{background:#ffcf40;color:#111}
+    @media(max-width:700px),(pointer:coarse){#mobile{display:flex}.hud{top:14px;left:16px}.hud b{font-size:34px}.hud.right{right:16px}.hud.right b{font-size:26px}#combo{bottom:112px;right:20px}#combo b{font-size:58px}.controls{display:none}.brand{letter-spacing:-3px}.tag{letter-spacing:4px}}
+  </style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui">
+  <div class="hud"><small>SCORE</small><b id="score">000000</b></div>
+  <div class="hud right"><small>BEST</small><b id="best">000000</b></div>
+  <div id="combo"><span>DRIFT COMBO</span><b id="mult">x1.0</b></div>
+  <div id="count" class="hidden">3</div>
+  <div id="menu"><div class="panel"><div class="brand">ULTIMATE<span>DRIFT</span></div><div class="tag">MIDNIGHT SESSION</div><button class="btn" id="start">START RUN</button><div class="controls"><kbd>A</kbd><kbd>D</kbd> STEER &nbsp; <kbd>W</kbd> THROTTLE &nbsp; <kbd>S</kbd> BRAKE</div></div></div>
+  <div id="toast">HOLD THE ANGLE · BUILD THE COMBO</div>
+  <div id="mobile"><button class="pad" data-key="left">◀</button><div style="display:flex;gap:10px"><button class="pad wide" data-key="down">BRK</button><button class="pad wide" data-key="up">GO</button></div><button class="pad" data-key="right">▶</button></div>
+</div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,DPR=1,game='menu',last=0,keys={},score=0,best=Number(localStorage.ultimateDriftBest||0),combo=1,comboValue=0,shake=0;
+const car={x:0,y:0,a:-Math.PI/2,vx:0,vy:0,steer:0,trail:[]};
+let particles=[],bullets=[],elapsed=0;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+function reset(){score=0;combo=1;comboValue=0;elapsed=0;car.x=W*.5;car.y=H*.58;car.a=-Math.PI/2;car.vx=0;car.vy=0;car.trail=[];particles=[];shake=0}
+function pad(){document.querySelectorAll('.pad').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.prevent();keys[k]=true});b.addEventListener('pointerup',()=>keys[k]=false);b.addEventListener('pointercancel',()=>keys[k]=false)})}pad();
+addEventListener('keydown',e=>{keys[e.key.toLower?e.key.toLowerCase():e.key]=true;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();if(e.key===' '&&game==='menu')start()});addEventListener('keyup',e=>keys[e.key.toLower?e.key.toLowerCase():e.key]=false);
+function start(){reset();document.getElementById('menu').classList.add('hidden');document.getElementById('toast').classList.remove('hidden');game='count';let n=3;const c=document.getElementById('count');c.classList.remove('hidden');c.textContent=n;const timer=setInterval(()=>{n--;if(n>0)c.textContent=n;else if(n===0)c.textContent='GO';else{clearInterval(timer);c.classList.add('hidden');game='play'}},550)}
+document.getElementById('start').onclick=start;
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function update(dt){if(game!=='play')return;elapsed+=dt;const left=keys.a||keys.ArrowLeft||keys.left,right=keys.d||keys.ArrowRight||keys.right,up=keys.w||keys.ArrowUp||keys.up,down=keys.s||keys.ArrowDown||keys.down;
+  const fx=Math.cos(car.a),fy=Math.sin(car.a);const fwd=car.vx*fx+car.vy*fy;let steer=(right?1:0)-(left?1:0);car.steer+=((steer*.9)-car.steer)*Math.min(1,dt*7);const grip=down?.985:.96;
+  car.vx*=Math.pow(grip,dt*60);car.vy*=Math.pow(grip,dt*60);
+  if(up){car.vx+=fx*290*dt;car.vy+=fy*290*dt}else if(down){car.vx-=fx*200*dt;car.vy-=fy*200*dt}
+  const speed=Math.hypot(car.vx,car.vy);if(speed>2)car.a+=car.steer*(1.3+(speed>180?0.9:0))*dt*(clamp(speed/100,.25,1.4));
+  car.vx=clamp(car.vx,-420,420);car.vy=clamp(car.vy,-420,420);car.x+=car.vx*dt;car.y+=car.vy*dt;
+  const rx=car.x-W/2,ry=car.y-H/2,rr=Math.min(W,H)*.43;const dist=Math.hypot(rx,ry);if(dist>rr){const nx=rx/dist,ny=ry/dist,impact=car.vx*nx+car.vy*ny+car.vx*nx+car.vy*ny;car.vx-=nx*impact*1.2;car.vy-=ny*impact*1.2;car.x=W/2+nx*rr*.995;car.y=H/2+ny*rr*.995;shake=5}
+  const side=Math.abs(car.vx*(-fy)+car.vy*fx),drifting=speed>95&&side>28&&Math.abs(car.steer)>.12;if(drifting){comboValue+=dt*(side/80)*(speed/160);if(comboValue>1){combo=Math.min(5,combo+dt*.35)}score+=Math.floor(dt*side*combo*.32);for(let i=0;i<2;i++)particles.push({x:car.x-fx*18+(Math.random()-.5)*18,y:car.y-fy*18+(Math.random()-.5)*18,vx:(Math.random()-.5)*35-car.vx*.08,vy:(Math.random()-.5)*35-car.vy*.08,a:1,r:3+Math.random()*5});car.trail.push({x:car.x-fx*20,y:car.y-fy*20,a:1});}else{comboValue=Math.max(0,comboValue-dt*1.4);combo=Math.max(1,combo-dt*.18)}
+  if(car.trail.length>220)car.trail.shift();car.trail.forEach(t=>t.a*=.996);particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.a-=dt*1.4;p.r*=.99});particles=particles.filter(p=>p.a>0);
+  document.getElementById('score').textContent=Math.floor(score).toString().padStart(6,'0');document.getElementById('best').textContent=Math.max(best,Math.floor(score)).toString().padStart(6,'0');document.getElementById('mult').textContent='x'+combo.toFixed(1);document.getElementById('combo').classList.toggle('show',drifting);shake*=.85;
+}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function draw(){ctx.save();ctx.clearRect(0,0,W,H);ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  ctx.fillStyle='#111318';ctx.fillRect(-20,-20,W+40,H+40);ctx.strokeStyle='#1d2027';ctx.lineWidth=1;
+  for(let x=((elapsed*12)%80)-80;x<W+80;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=((elapsed*12)%80)-80;y<H+80;y+=80){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  const cx=W/2,cy=H/2,r=Math.min(W,H)*.43;ctx.fillStyle='#252932';ctx.beginPath();ctx.arc(cx,cy,r+28,0,Math.PI*2);ctx.fill();ctx.fillStyle='#171a20';ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#3a3f49';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,r-24,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#ffcf40';ctx.lineWidth=3;ctx.setLineDash([20,18]);ctx.beginPath();ctx.arc(cx,cy,r-10,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='rgba(255,255,255,.035)';for(let i=0;i<16;i++){ctx.beginPath();ctx.arc(cx+Math.cos(i*.39)*r*.62,cy+Math.sin(i*.39)*r*.62,18+i%3*7,0,Math.PI*2);ctx.fill()}
+  ctx.strokeStyle='rgba(255,47,116,.24)';ctx.lineWidth=4;car.trail.forEach(t=>{ctx.globalAlpha=t.a*.55;ctx.beginPath();ctx.moveTo(t.x-2,t.y-2);ctx.lineTo(t.x+2,t.y+2);ctx.moveTo(t.x+2,t.y-2);ctx.lineTo(t.x-2,t.y+2);ctx.stroke()});ctx.globalAlpha=1;
+  particles.forEach(p=>{ctx.globalAlpha=p.a;ctx.fillStyle='#cfd4da';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1;
+  ctx.save();ctx.translate(car.x,car.y);ctx.rotate(car.a);ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=12;ctx.shadowOffsetY=8;ctx.fillStyle='#111';roundRect(-25,-17,50,34,8);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#ff315f';roundRect(-23,-16,46,32,7);ctx.fill();ctx.fillStyle='#20232a';roundRect(-10,-13,20,26,4);ctx.fill();ctx.fillStyle='#bce7f2';ctx.fillRect(7,-11,10,22);ctx.fillStyle='#ffcf40';ctx.fillRect(-25,-11,5,7);ctx.fillRect(-25,4,5,7);ctx.fillStyle='#111';ctx.fillRect(-16,-20,9,5);ctx.fillRect(7,-20,9,5);ctx.fillRect(-16,15,9,5);ctx.fillRect(7,15,9,5);ctx.restore();ctx.restore();
+}
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script>
+</body>
+</html>
