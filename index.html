@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Basketball Legends</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#10162c;font-family:Impact,'Arial Black',sans-serif} 
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 50% 20%,#26386b 0,#171f43 50%,#090d20 100%)}
+#game{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px}
+#topbar{width:min(1120px,95vw);height:80px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:5}
+.brand{color:#fff;text-align:center;text-transform:uppercase;line-height:.75;text-shadow:4px 4px 0 #10162c,7px 7px 0 #ed2b36}.brand small{display:block;font:900 13px Arial;margin-bottom:5px;letter-spacing:3px;color:#f7d64a}.brand b{font-size:34px;letter-spacing:-2px}.brand b em{color:#f7d64a;font-style:normal}
+.scorebox{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:15px}.team{min-width:92px;text-align:center}.team span{display:block;color:#dce6ff;font:900 11px Arial;letter-spacing:2px}.team b{display:block;font-size:48px;color:#fff;line-height:1;text-shadow:3px 3px 0 #111}.team.red b{color:#ff5964}.team.blue b{color:#73baf6}.clock{width:96px;text-align:center;background:#10162c;border:3px solid #4c5a84;border-radius:8px;color:#fff;font-size:25px;padding:7px 0;box-shadow:0 5px 0 #080b18}
+#courtWrap{position:relative;width:min(1120px,95vw);aspect-ratio:16/8.1;border:6px solid #dbe4f5;border-radius:12px;overflow:hidden;box-shadow:0 18px 45px #050817,0 0 0 5px #7f8daf;touch-action:none}
+canvas{width:100%;height:100%;display:block;background:#cf8051}
+#overlay{position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,11,32,.94),rgba(13,21,54,.82),rgba(7,11,32,.94));display:flex;align-items:center;justify-content:center;z-index:10;transition:.25s}.panel{text-align:center;color:#fff;max-width:520px;padding:28px}.panel h1{font-size:64px;line-height:.82;margin:0 0 16px;text-transform:uppercase;text-shadow:5px 5px 0 #ec2d38}.panel h1 span{color:#ffd84d}.panel p{font:700 15px Arial;color:#dfe7ff;margin:0 0 22px}.panel button{border:0;border-radius:8px;background:#ffd84d;color:#161b35;padding:15px 34px;font:900 18px Arial;box-shadow:0 7px 0 #ce9d27,0 10px 20px #080b18;cursor:pointer;text-transform:uppercase}.panel button:active{transform:translateY(5px);box-shadow:0 2px 0 #ce9d27}.hint{display:flex;justify-content:center;gap:28px;margin-top:24px;font:900 12px Arial;text-transform:uppercase}.key{display:inline-grid;place-items:center;width:32px;height:32px;border:2px solid #fff;border-radius:5px;margin:0 5px 5px;box-shadow:0 3px 0 #77809c}.desktop-controls{margin-top:7px}.hidden{opacity:0;pointer-events:none}
+#controls{position:absolute;inset:auto 10px 12px;display:none;justify-content:space-between;z-index:8;pointer-events:none}#controls button{pointer-events:auto;width:68px;height:68px;border:3px solid rgba(255,255,255,.75);border-radius:50%;background:rgba(9,14,35,.72);color:#fff;font-size:24px;box-shadow:0 4px 12px rgba(0,0,0,.25);touch-action:none}.moveBtns{display:flex;gap:8px}.actionBtns{display:flex;gap:8px}.actionBtns button:last-child{background:rgba(237,45,56,.85)}
+@media(max-width:800px){#topbar{height:58px}.brand b{font-size:23px}.brand small{font-size:9px}.team{min-width:55px}.team b{font-size:34px}.clock{width:70px;font-size:19px}.scorebox{gap:6px}.panel h1{font-size:43px}.panel p{font-size:12px}.desktop-controls{display:none}#controls{display:flex}.hint{display:none}}
+</style></head>
+<body><main id="game">
+<div id="topbar"><div class="brand"><small>Basketball</small><b><em>Legends</em></b></div><div class="scorebox"><div class="team red"><span>RED</span><b id="scoreA">0</b></div><div class="clock" id="clock">60</div><div class="team blue"><span>BLUE</span><b id="scoreB">0</b></div></div></div>
+<div id="courtWrap"><canvas id="canvas"></canvas><div id="overlay"><div class="panel"><h1 id="title">Street<br><span>Showdown</span></h1><p id="subtitle">First to 7 points wins. Outsmart the blue legends.</p><button id="start">Play Now</button><div class="desktop-controls"><div class="hint"><div><span class="key">A</span><span class="key">D</span><br>Move</div><div><span class="key">W</span><br>Jump</div><div><span class="key">X</span><br>Shoot</div></div></div></div></div><div id="controls"><div class="moveBtns"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="actionBtns"><button data-key="jump">▲</button><button data-key="shoot">X</button></div></div></div>
+</main>
+<script>
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d'),wrap=document.getElementById('courtWrap');
+let W=1120,H=567,keys={},running=false,ended=false,time=60,last=0,scoreA=0,scoreB=0;
+function resize(){const r=wrap.getBoundingClientRect();canvas.width=Math.round(r.width*devicePixelRatio);canvas.height=Math.round(r.height*devicePixelRatio);ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0)}resize();window.addEventListener('resize',resize);
+const ball={x:560,y:180,vx:0,vy:0,r:20,held:0,who:null}, players={};
+function resetPlayer(p,x,side){Object.assign(p,{x,y:402,vx:0,vy:0,w:82,h:132,dir:side,ground:true,shot:0,steal:0,ai:side==='b'})};
+const A={side:'a',name:'RED'},B={side:'b',name:'BLUE'};resetPlayer(A,250,-1);resetPlayer(B,870,1);
+function resetRound(holder='a'){ball.held=holder;ball.who=holder==='a'?A:B;ball.vx=0;ball.vy=0}
+resetRound('a');
+function controlPlayer(p,mode){
+ let move=0;if(mode==='human'){if(keys.ArrowLeft||keys.KeyA||keys.left)move=-1;if(keys.ArrowRight||keys.KeyD||keys.right)move=1;if((keys.ArrowUp||keys.KeyW||keys.Space||keys.jump)&&p.ground){p.vy=-11;p.ground=false}if(keys.KeyX||keys.shoot)p.shot=1}else{const target=ball.held==='b'?(A.x):((ball.x));move=Math.abs(p.x-target)>30?Math.sign(target-p.x):0;if(Math.abs(p.x-A.x)<140&&A.ground===false&&Math.random()<.015)p.vy=-10,p.ground=false;if(ball.held==='b'&&Math.abs(p.x-A.x)>110&&Math.random()<.025)p.shot=1}
+ p.vx=move*6;if(p.ground&&move)p.dir=move>0?1:-1;
+}
+function shot(p){if(ball.held!==p.side)return;ball.held=0;ball.who=null;const targetX=p.dir>0?W-100:100,targetY=220;let dx=targetX-p.x,dy=targetY-p.y,t=72;ball.vx=dx/t;ball.vy=(dy-.5*0.28*t*t)/t;ball.x=p.x+p.dir*50;ball.y=p.y-95;p.shot=0}
+function update(){if(!running)return;
+ controlPlayer(A,'human');controlPlayer(B,'ai');
+ [A,B].forEach(p=>{p.x+=p.vx;p.x=Math.max(55,Math.min(W-55,p.x));p.vy+=.55;p.y+=p.vy;if(p.y>402){p.y=402;p.vy=0;p.ground=true}if(p.shot)p.shot--;});
+ if(A.shot>0&&A.shot===1){} 
+ // shoot when key held/click pulse is set
+ if((keys.KeyX||keys.shoot)&&ball.held==='a')shot(A);
+ if(B.shot===1)shot(B);
+ if(ball.held){let p=ball.who;p||=A;ball.x=p.x+p.dir*48;ball.y=p.y-76}
+ else{ball.vy+=.28;ball.x+=ball.vx;ball.y+=ball.vy;if(ball.y+ball.r>H-60){ball.vy*=-.72;ball.vx*=.82;ball.y=H-60-ball.r;if(Math.abs(ball.vy)<1.3)ball.vy=0;if(Math.abs(ball.vx)<.25)ball.vx=0}
+ if(ball.x<ball.r){ball.x=ball.r;ball.vx=Math.abs(ball.vx)*.75}if(ball.x>W-ball.r){ball.x=W-ball.r;ball.vx=-Math.abs(ball.vx)*.75}
+ // basket detection via hoop outer zones
+ if((ball.x>100&&ball.x<210&&ball.y>154&&ball.y<230&&ball.vy<0)||(ball.x>910&&ball.x<1020&&ball.y>154&&ball.y<230&&ball.vy<0)){let toA=ball.x>560;scorePoint(toA?'a':'b')}
+ // reclaim ball on ground or steal
+ [A,B].forEach(p=>{if(Math.hypot(ball.x-p.x,ball.y-(p.y-65))<65&&!ball.held){if(Math.random()<.18)resetRound(p.side)}})
+ }
+ // loose overlap steal
+ if(ball.held==='a'&&Math.hypot(A.x-B.x,A.y-B.y)<75&&Math.random()<.012)resetRound('b');
+ if(ball.held==='b'&&Math.hypot(A.x-B.x,A.y-B.y)<75&&Math.random()<.012)resetRound('a');
+}
+function scorePoint(who){running=false;setTimeout(()=>running=true,650);if(who==='a')scoreA+=2;else scoreB+=2;document.getElementById('scoreA').textContent=scoreA;document.getElementById('scoreB').textContent=scoreB;if(scoreA>=7||scoreB>=7)return finish(who);resetRound(who==='a'?'b':'a')}
+function finish(who){ended=true;running=false;document.getElementById('overlay').classList.remove('hidden');document.getElementById('title').innerHTML=(who==='a'?'<span>RED</span> WINS!':'<span>BLUE</span> WINS!');document.getElementById('subtitle').textContent=`Final score ${scoreA} - ${scoreB}`;document.getElementById('start').textContent='Play Again'}
+function drawCourt(){ctx.clearRect(0,0,W,H);let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#d59a64');g.addColorStop(1,'#b86f43');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='rgba(255,220,175,.13)';for(let i=0;i<12;i++){ctx.fillRect(i*100,0,2,H)}ctx.fillStyle='rgba(100,42,25,.25)';ctx.fillRect(0,H-60,W,60);ctx.fillStyle='#f1c18e';ctx.fillRect(0,H-64,W,4);
+ // court lines
+ ctx.strokeStyle='rgba(250,229,191,.9)';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H-60);ctx.stroke();ctx.beginPath();ctx.arc(W/2,H-62,145,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(0,H-60);ctx.lineTo(W,H-60);ctx.stroke();
+ // key boxes
+ ctx.strokeStyle='rgba(250,229,191,.8)';ctx.lineWidth=5;[0,W-240].forEach(x=>{ctx.strokeRect(x,H-245,240,185);ctx.beginPath();ctx.arc(x+(x?0:240),H-150,78,-Math.PI/2,Math.PI/2);ctx.stroke()});
+ drawHoop(145,1);drawHoop(W-145,-1)
+}
+function drawHoop(x,side){ctx.fillStyle='#edf3f8';ctx.fillRect(x+(side>0?-25:2),110,12,170);ctx.fillStyle='#c94332';ctx.fillRect(x+(side>0?-95:35),142,78,12);ctx.fillStyle='#d9a14d';ctx.fillRect(x+(side>0?-100:45),130,90,14);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x+(side>0?-10:12),176,35,12,0,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(x+(side>0?-35:0),176);ctx.lineTo(x+(side>0?-35:0),220);ctx.moveTo(x+(side>0?25:-60),176);ctx.lineTo(x+(side>0?25:-60),220);ctx.stroke()}
+function drawPlayer(p){ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.dir,1);let bob=p.ground?Math.sin(performance.now()/150+p.x)*2:0;ctx.translate(0,bob);
+ // shadow
+ ctx.fillStyle='rgba(35,20,18,.28)';ctx.beginPath();ctx.ellipse(0,132,58,12,0,0,Math.PI*2);ctx.fill();
+ // legs
+ ctx.fillStyle=p.side==='a'?'#243d82':'#e8edf7';ctx.fillRect(-34,70,27,57);ctx.fillRect(8,70,27,57);ctx.fillStyle=p.side==='a'?'#fff':'#b9c6e8';ctx.fillRect(-35,111,31,25);ctx.fillRect(7,111,31,25);ctx.fillStyle='#171b26';ctx.fillRect(-40,126,38,11);ctx.fillRect(8,126,38,11);
+ // body
+ ctx.fillStyle=p.side==='a'?'#ef3d43':'#3a74b8';ctx.beginPath();ctx.roundRect(-44,-5,88,86,18);ctx.fill();ctx.fillStyle=p.side==='a'?'#c91f32':'#27558c';ctx.fillRect(-42,52,84,15);ctx.fillStyle='#fff';ctx.font='900 28px Arial';ctx.textAlign='center';ctx.fillText(p.side==='a'?'23':'33',0,38);
+ // arms
+ ctx.strokeStyle=p.side==='a'?'#7a402c':'#6a3c28';ctx.lineWidth=17;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-38,12);ctx.lineTo(-62,62);ctx.moveTo(38,12);ctx.lineTo(62,62);ctx.stroke();ctx.strokeStyle=p.side==='a'?'#ef3d43':'#3a74b8';ctx.lineWidth=20;ctx.beginPath();ctx.moveTo(-40,10);ctx.lineTo(-58,35);ctx.moveTo(40,10);ctx.lineTo(58,35);ctx.stroke();
+ // head
+ ctx.fillStyle=p.side==='a'?'#8b563b':'#75462f';ctx.beginPath();ctx.arc(0,-38,34,0,Math.PI*2);ctx.fill();ctx.fillStyle='#171921';ctx.beginPath();ctx.arc(-3,-59,35,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-30,-56,60,10);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(12,-36,3,0,Math.PI*2);ctx.fill();ctx.restore()}
+function drawBall(){ctx.save();ctx.translate(ball.x,ball.y);ctx.fillStyle='#20212a';ctx.beginPath();ctx.arc(0,0,ball.r+2,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ed6a2c';ctx.beginPath();ctx.arc(0,0,ball.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#2a2322';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-ball.r,0);ctx.lineTo(ball.r,0);ctx.moveTo(0,-ball.r);ctx.lineTo(0,ball.r);ctx.arc(0,0,ball.r,Math.PI*.25,Math.PI*.75);ctx.stroke();ctx.restore()}
+function loop(t){let dt=t-last;last=t;update();drawCourt();drawPlayer(A);drawPlayer(B);drawBall();if(running){time-=dt/1000;if(time<0){time=0;finish(scoreA>=scoreB?'a':'b')}document.getElementById('clock').textContent=Math.ceil(time)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function start(){if(ended){scoreA=0;scoreB=0;document.getElementById('scoreA').textContent=0;document.getElementById('scoreB').textContent=0;ended=false}time=60;resetRound('a');running=true;document.getElementById('overlay').classList.add('hidden')}
+document.getElementById('start').addEventListener('click',start);
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelectorAll('#controls button').forEach(b=>{let k=b.dataset.key;const on=e=>{e.preventDefault();keys[k]=true};const off=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off)});
+</script></body></html>
