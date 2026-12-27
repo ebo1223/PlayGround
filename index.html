@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#0b2a20">
+  <meta name="description" content="Golf Challenge — a nine-hole golf game across Cypress Cove. Read the wind, pick your club, and chase a place in club history.">
+  <title>Golf Challenge — Cypress Cove</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b2a20' stroke='%23f4c95d' stroke-width='4'/%3E%3Cpath d='M35 14v34' stroke='%23f7f2e4' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M35 16l15 6-15 8z' fill='%23ff6b57'/%3E%3Ccircle cx='26' cy='42' r='6' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Icon sprite -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <clipPath id="crestClip"><circle cx="50" cy="50" r="39.5"/></clipPath>
+    </defs>
+    <symbol id="crestSymbol" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="47" fill="#0b2b21" stroke="#f4c95d" stroke-width="3"/>
+      <circle cx="50" cy="50" r="42.5" fill="none" stroke="#f4c95d" stroke-opacity=".35" stroke-width="1"/>
+      <g clip-path="url(#crestClip)">
+        <circle cx="50" cy="50" r="39.5" fill="#123e30"/>
+        <circle cx="67" cy="32" r="9.5" fill="#f4c95d"/>
+        <path d="M9 69 Q33 49 57 65 T98 58 V92 H9 Z" fill="#1e6b4b"/>
+        <path d="M9 77 Q36 63 61 75 T98 71 V94 H9 Z" fill="#2e8a5e"/>
+        <path d="M9 84 Q40 76 66 84 T98 82 V94 H9 Z" fill="#3b9e6b"/>
+        <ellipse cx="43" cy="71" rx="12" ry="3.2" fill="#08261b" opacity=".35"/>
+        <line x1="59" y1="25" x2="59" y2="66" stroke="#f8f3e5" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M59 26 Q70 22 81 28 L75 35.5 L81 43 Q70 38 59 42 Z" fill="#ff604f"/>
+        <path d="M59 26 Q70 22 81 28 L78 31 Q70 26 59 29 Z" fill="#ff8a79" opacity=".8"/>
+        <circle cx="59" cy="24.5" r="2" fill="#f4c95d"/>
+        <circle cx="42" cy="64" r="7.2" fill="#fffdf5" stroke="#0a2a20" stroke-opacity=".45" stroke-width=".8"/>
+        <circle cx="39.8" cy="62" r="1" fill="#c4d3cd"/><circle cx="43.4" cy="62.6" r=".9" fill="#c4d3cd"/><circle cx="41.2" cy="65.8" r=".9" fill="#c4d3cd"/>
+        <path d="M42 71.5 L39.4 79.5 H44.6 Z" fill="#f4c95d"/>
+      </g>
+      <circle cx="50" cy="50" r="45.8" fill="none" stroke="#0b2b21" stroke-width="1.4" opacity=".55"/>
+    </symbol>
+    <symbol id="iconCard" viewBox="0 0 24 24">
+      <rect x="4" y="3.5" width="16" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M8 8.5h8M8 12h8M8 15.5h4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="iconMenu" viewBox="0 0 24 24">
+      <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="iconSound" viewBox="0 0 24 24">
+      <path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z" fill="currentColor"/>
+      <path d="M15.2 8.6a4.8 4.8 0 0 1 0 6.8M17.8 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="iconMuted" viewBox="0 0 24 24">
+      <path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z" fill="currentColor"/>
+      <path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="iconArrow" viewBox="0 0 24 24">
+      <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="iconTrophy" viewBox="0 0 24 24">
+      <path d="M7 4h10v4.2a5 5 0 0 1-10 0V4zM7 6H4v1.6A3.4 3.4 0 0 0 7.4 11M17 6h3v1.6A3.4 3.4 0 0 1 16.6 11M12 13.2V17M8.5 20h7M9.5 17h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="iconFlag" viewBox="0 0 24 24">
+      <path d="M7 21V3.5M7 4.5l10 3.2-10 3.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="7" cy="20.4" rx="4" ry="1.4" fill="currentColor" opacity=".35"/>
+    </symbol>
+    <symbol id="iconBreeze" viewBox="0 0 24 24">
+      <path d="M3 8h10.5a2.5 2.5 0 1 0-2.4-3.2M3 12h15a2.5 2.5 0 1 1-2.4 3.2M3 16h7.5a2 2 0 1 1-2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="iconBearings" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M15.5 8.5l-2.1 4.9-4.9 2.1 2.1-4.9 4.9-2.1z" fill="currentColor"/>
+    </symbol>
+    <symbol id="iconCup" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="16.5" rx="9" ry="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M12 5v9M12 5l7 2.4-7 2.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="12" cy="16.5" rx="4" ry="1.7" fill="currentColor" opacity=".4"/>
+    </symbol>
+  </svg>
+
+  <canvas id="course" aria-label="Golf course"></canvas>
+  <div class="screen-shade" aria-hidden="true"></div>
+
+  <!-- ══════════════ TITLE SCREEN ══════════════ -->
+  <section id="titleScreen" class="title-screen">
+    <header class="title-top">
+      <div class="title-mark">
+        <svg class="crest crest-sm"><use href="#crestSymbol"/></svg>
+        <div><b>Cypress Cove</b><span>Golf Club · Est. 1924</span></div>
+      </div>
+      <button class="icon-btn glass" id="titleSound" aria-label="Toggle sound" title="Sound">
+        <svg><use id="titleSoundIcon" href="#iconSound"/></svg>
+      </button>
+    </header>
+
+    <main class="title-content">
+      <div class="eyebrow title-eyebrow"><span class="eyebrow-line"></span>A nine-hole round by the sea</div>
+      <h1 class="hero-title" aria-label="Golf Challenge">
+        <span class="hero-line1">Golf</span>
+        <span class="hero-line2">Challenge</span>
+      </h1>
+      <p class="hero-lede">Nine holes of links-style glory. Read the wind, choose your club and thread the ball past bunkers, ponds and ancient cypress trees.</p>
+      <div class="hero-actions">
+        <button id="btnTeeOff" class="btn btn-primary btn-xl">
+          <span>Tee Off</span>
+          <span class="btn-round"><svg><use href="#iconArrow"/></svg></span>
+        </button>
+        <button id="btnHowToTitle" class="btn btn-ghost btn-xl">How to Play</button>
+      </div>
+      <div class="hero-meta">
+        <div><b>9</b><span>Holes</span></div>
+        <div><b>35</b><span>Par</span></div>
+        <div><b id="titleYards">3,300</b><span>Yards</span></div>
+        <div><b id="titleBest">—</b><span>Your Best</span></div>
+      </div>
+    </main>
+
+    <aside class="course-card glass-dark" aria-label="Course card">
+      <div class="course-card-head">
+        <div><span class="mini-label">Front Nine</span><b>Course Card</b></div>
+        <svg class="cc-flag"><use href="#iconFlag"/></svg>
+      </div>
+      <div class="course-holes" id="courseHoles"></div>
+      <div class="course-card-foot">
+        <span>Par <b>35</b></span>
+        <i></i>
+        <span><b id="courseYards">3,300</b> yds</span>
+      </div>
+    </aside>
+
+    <footer class="title-foot">
+      <span class="pulse-dot"></span>
+      <span>Best enjoyed with sound on</span>
+    </footer>
+  </section>
+
+  <!-- ══════════════ IN-GAME HUD ══════════════ -->
+  <div id="hud" class="hud is-hidden" aria-hidden="true">
+    <header class="topbar">
+      <div class="top-left">
+        <div class="glass brand-chip">
+          <svg class="crest crest-xs"><use href="#crestSymbol"/></svg>
+          <div><b>Golf Challenge</b><span>Cypress Cove</span></div>
+        </div>
+        <div class="glass hole-chip">
+          <div class="hole-main">
+            <span class="hole-label">HOLE <b id="hudHole">1</b><i>/9</i></span>
+            <span class="chip-divider"></span>
+            <span id="hudPar" class="hole-par">PAR 4</span>
+          </div>
+          <div class="hole-sub">
+            <span id="hudHoleName">First Light</span>
+            <span class="sub-dot">•</span>
+            <span id="hudPinDist">447 yds to pin</span>
+          </div>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="glass wind-chip" id="windChip">
+          <span class="wind-dial"><svg id="windArrow" viewBox="0 0 24 24"><path d="M12 2.6l6.2 12.8h-4.7V21.4h-3V15.4H5.8z" fill="currentColor"/></svg></span>
+          <div><small>WIND</small><b id="hudWind">4 mph</b></div>
+        </div>
+        <div class="glass score-chip">
+          <small>ROUND</small>
+          <b id="hudScore">E</b>
+        </div>
+        <button class="icon-btn glass" id="btnCard" aria-label="Open scorecard" title="Scorecard (C)">
+          <svg><use href="#iconCard"/></svg>
+        </button>
+        <button class="icon-btn glass" id="btnPause" aria-label="Open menu" title="Menu (Esc)">
+          <svg><use href="#iconMenu"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="hint-bar" id="hintBar">
+      <svg class="hint-ico"><use id="hintIcon" href="#iconBearings"/></svg>
+      <span id="hintText">Move to aim · Hold to charge · Release to swing</span>
+    </div>
+
+    <div class="hole-intro" id="holeIntro" aria-hidden="true">
+      <div class="hole-intro-inner">
+        <span id="introKicker">HOLE 1 · PAR 4</span>
+        <b id="introName">First Light</b>
+        <small id="introMeta">447 yds</small>
+      </div>
+    </div>
+
+    <div class="shot-toast" id="shotToast" role="status" aria-live="polite"></div>
+
+    <footer class="dock glass" id="dock">
+      <div class="clubs" id="clubButtons" role="group" aria-label="Choose a club"></div>
+      <div class="power-wrap">
+        <div class="power-head">
+          <span>POWER</span>
+          <b id="powerPct">0%</b>
+          <span class="lie-pill" id="liePill">TEE BOX</span>
+        </div>
+        <div class="power-bar" id="powerBar">
+          <div class="power-fill" id="powerFill"></div>
+          <div class="power-ticks"><i></i><i></i><i></i></div>
+        </div>
+        <div class="power-foot">
+          <span id="hudLieNote">Clean lie · full power</span>
+          <span id="hudClubInfo">Driver · 310 yds full</span>
+        </div>
+      </div>
+      <div class="aim-wrap" role="group" aria-label="Fine tune aim">
+        <button class="aim-btn" id="aimLeft" aria-label="Rotate aim left" title="Aim left (A)">‹</button>
+        <button class="aim-btn" id="aimRight" aria-label="Rotate aim right" title="Aim right (D)">›</button>
+      </div>
+      <button id="swingBtn" class="swing-btn" aria-label="Hold to charge, release to swing">
+        <span class="swing-text">HOLD TO <b>SWING</b></span>
+        <span class="swing-sub">release to strike</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- ══════════════ HOLE RESULT ══════════════ -->
+  <div id="resultOverlay" class="overlay overlay-result hidden" role="dialog" aria-modal="true" aria-labelledby="resultName">
+    <div class="result-card" id="resultCard"></div>
+  </div>
+
+  <!-- ══════════════ GENERIC MODAL (help, scorecard, pause) ══════════════ -->
+  <div id="modalOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card" id="modalCard">
+      <button class="modal-x" id="modalClose" aria-label="Close dialog">×</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="noscript">Golf Challenge needs JavaScript enabled to tee off.</div>
+  </noscript>
+
+  <script src="js/course.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
