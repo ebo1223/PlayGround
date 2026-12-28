@@ -49,6 +49,8 @@
     'aimRight', 'swingBtn', 'resultOverlay', 'resultCard', 'modalOverlay', 'modalCard',
     'modalClose', 'modalContent'
   ].forEach(function (id) { dom[id] = $(id); });
+  dom.topbar = dom.topbar || document.querySelector('.topbar');
+  dom.dock = dom.dock || document.querySelector('.dock');
   dom.scoreChip = dom.hudScore.parentElement;
   dom.ctx = dom.course.getContext('2d');
 
