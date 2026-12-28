@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Boxing Legends 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07101e;color:#fff;font-family:Impact,"Arial Black",sans-serif;touch-action:none}
+#game{position:relative;width:100%;height:100%;background:linear-gradient(#18263a 0 50%,#090d16 100%)}
+canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;inset:0;pointer-events:none}.top{display:flex;justify-content:center;align-items:flex-start;padding:18px 4vw;gap:15px}.fighter{width:min(38vw,440px)}.name{height:26px;font:900 16px Arial,sans-serif;letter-spacing:2px;text-transform:uppercase}.bar{height:18px;background:#111;border:3px solid #e8edf5;box-shadow:0 3px 12px #000;padding:2px}.fill{height:100%;background:linear-gradient(90deg,#ff2d55,#ff9a1f);transition:width .12s}.right .fill{float:right}.right .name{text-align:right}
+.round{min-width:70px;height:58px;text-align:center;color:#ffd52e;text-shadow:0 2px #000}.round b{display:block;font-size:27px}.round span{font:900 11px Arial,sans-serif;color:#fff}.stamina{width:80%;height:5px;margin:5px auto;background:#263040}.stamina i{display:block;height:100%;background:#4bf0ff}
+.logo{position:absolute;left:24px;top:82px;font-size:clamp(20px,3vw,38px);font-style:italic;letter-spacing:-2px;text-shadow:4px 4px #e71e45}.logo span{color:#ffd52e}.ann{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%) scale(.8);font-size:min(12vw,96px);font-style:italic;text-align:center;text-shadow:5px 6px #111;opacity:0}.ann.show{animation:pop 1.25s ease}.ann small{display:block;font:900 13px Arial,sans-serif;color:#ffd52e;letter-spacing:5px}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,0) scale(.4)}18%{opacity:1;transform:translate(-50%,0) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,0) scale(1.05)}}
+.controls{position:absolute;left:22px;right:22px;bottom:18px;display:flex;justify-content:space-between;pointer-events:none}.moves{display:flex;gap:10px}.btn{pointer-events:auto;width:68px;height:68px;border:2px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(8,12,22,.58);box-shadow:inset 0 0 18px rgba(255,255,255,.12);display:grid;place-items:center;font:900 11px Arial,sans-serif;color:#fff;user-select:none}.btn:active,.btn.active{background:#e92843;transform:scale(.92)}.btn.hit{width:82px;height:82px;background:rgba(225,40,68,.45);border-color:#ffbd42}.btn.guard{border-radius:18px;width:74px}.hint{position:absolute;bottom:100px;width:100%;text-align:center;font:700 12px Arial,sans-serif;color:#b9c6dc;text-shadow:0 2px #000}
+#menu{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,rgba(35,58,94,.75),rgba(3,7,15,.94));z-index:5}.card{text-align:center}.card h1{margin:0;font-size:min(10vw,92px);line-height:.82;font-style:italic;text-shadow:5px 6px #d91e41}.card h1 span{display:block;color:#ffd52e;font-size:.52em}.card p{font:700 13px Arial,sans-serif;letter-spacing:4px;color:#bac6d9}.card button{margin-top:24px;border:0;border-radius:4px;background:#ed2b48;color:white;padding:16px 42px;font:900 19px Arial,sans-serif;letter-shadow:0;transform:skew(-8deg);box-shadow:6px 7px #7f1027;cursor:pointer}.card button:hover{filter:brightness(1.15)}
+@media(max-width:700px){.top{padding:10px 2vw;gap:7px}.fighter{width:38vw}.name{font-size:11px;height:17px}.bar{height:13px;border-width:2px}.round{height:40px;min-width:48px}.round b{font-size:20px}.logo{left:12px;top:58px}.hint{display:none}.controls{left:10px;right:10px;bottom:10px}.btn{width:56px;height:56px}.btn.hit{width:66px;height:66px}.moves{gap:6px}}
+</style></head>
+<body><div id="game"><canvas id="c"></canvas>
+<div class="hud"><div class="top"><div class="fighter"><div class="name">Marcus “THE TITAN” Kane</div><div class="bar"><div id="pHealth" class="fill" style="width:100%"></div></div><div class="stamina"><i id="pStamina" style="width:100%"></i></div></div><div class="round"><b id="timer">60</b><span>ROUND <i id="roundNum">1</i></span></div><div class="fighter right"><div class="name">Diego “EL TORO” Silva</div><div class="bar"><div id="eHealth" class="fill" style="width:100%"></div></div><div class="stamina"><i id="eStamina" style="width:100%"></i></div></div></div><div class="logo">BOXING <span>LEGENDS</span></div><div id="ann" class="ann"></div><div class="hint">A / D MOVE · W LEAN · J LEFT · K RIGHT · L BLOCK · S SWAY</div><div class="controls"><div class="moves"><div id="left" class="btn">LEFT</div><div id="guard" class="btn guard">BLOCK</div><div id="right" class="btn">RIGHT</div></div><div class="moves"><div id="dodge" class="btn">DODGE</div><div id="jab" class="btn hit">JAB</div><div id="cross" class="btn hit">CROSS</div></div></div></div>
+<div id="menu"><div class="card"><h1>BOXING<span>LEGENDS 3D</span></h1><p>CHAMPIONSHIP NIGHT</p><button id="fight">ENTER THE RING</button></div></div></div>
+<script>
+const canvas=c,ctx=canvas.getContext('2d');let W,H,dpr;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const keys={},p={x:-.42,hp:100,stamina:100,guard:false,att:0,hit:0,dodge:0,lean:0},e={x:.42,hp:100,stamina:100,guard:false,att:0,hit:0,dodge:0,lean:0};let active=false,ended=false,t=60,last=performance.now(),aiTimer=0,shake=0,flash=0,round=1,particles=[];
+const menu=document.getElementById('menu'),ann=document.getElementById('ann');
+function announce(s,sub=''){ann.innerHTML=s+(sub?'<small>'+sub+'</small>':'');ann.classList.remove('show');void ann.offsetWidth;ann.classList.add('show')}
+function start(){menu.style.display='none';p.hp=e.hp=100;p.stamina=e.stamina=100;p.x=-.42;e.x=.42;t=60;ended=false;active=true;announce('ROUND 1','FIGHT!');round=1}
+fight.onclick=start;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['a','d','w','s','j','k','l',' '].includes(e.key.toLowerCase()))e.preventEvent?.();if(!active)return;if(e.key.toLowerCase()==='j')attack(p,'jab');if(e.key.toLowerCase()==='k')attack(p,'cross')});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function bind(id,down,up){const el=document.getElementById(id);el.addEventListener('pointerdown',ev=>{ev.preventDefault();el.setPointerCapture(ev.pointerId);down()});el.addEventListener('pointerup',ev=>{up?.()});el.addEventListener('pointercancel',()=>up?.())}
+bind('left',()=>keys.a=true,()=>keys.a=false);bind('right',()=>keys.d=true,()=>keys.d=false);bind('guard',()=>p.guard=true,()=>p.guard=false);bind('dodge',()=>p.dodge=.45);bind('jab',()=>attack(p,'jab'));bind('cross',()=>attack(p,'cross'));
+function attack(a,type){if(!active||a.att>0||a.stamina<(type==='jab'?12:20))return;a.att=type==='jab'?0.32:0.48;a.stamina-=type==='jab'?12:20;setTimeout(()=>resolveHit(a,type),type==='jab'?110:180)}
+function resolveHit(a,type){const enemy=a===p?e:p;if(!active)return;const dist=Math.abs(a.x-enemy.x);if(dist<.32&&!enemy.dodge){let dmg=(type==='jab'?7:13)*(enemy.guard?.55:1);if(Math.random()<.18)dmg*=1.5;enemy.hp=Math.max(0,enemy.hp-dmg);enemy.hit=.18;shake=enemy.guard?3:8;flash=.12;if(dmg>15)announce('KNOCKOUT'?0:enemy===e?'HEAVY HIT!':'COUNTER!')}}
+function drawBoxer(x,side,fl){x=W*(.5+x*.44);const y=H*.64;ctx.save();ctx.translate(x,y);ctx.scale(side,1);ctx.translate(fl.lean*12,0);ctx.rotate(fl.hit?-.12:0);
+// shadow
+ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.ellipse(0,44,67,14,0,0,Math.PI*2);ctx.fill();
+// legs
+ctx.fillStyle=side<0?'#153e73':'#7a1828';ctx.beginPath();ctx.moveTo(-28,-10);ctx.lineTo(-38,53);ctx.lineTo(-12,53);ctx.lineTo(-5,-5);ctx.fill();ctx.beginPath();ctx.moveTo(28,-10);ctx.lineTo(38,53);ctx.lineTo(12,53);ctx.lineTo(5,-5);ctx.fill();ctx.fillStyle='#111';ctx.fillRect(-43,48,34,10);ctx.fillRect(9,48,34,10);
+// body
+const skin=side<0?'#9b5d3d':'#a86b45';ctx.fillStyle=side<0?'#e43a47':'#c48b57';ctx.beginPath();ctx.roundRect(-34,-78,68,78,18);ctx.fill();ctx.fillStyle='#fff';ctx.globalAlpha=.25;ctx.fillRect(-30,-70,7,58);ctx.globalAlpha=1;
+// head
+ctx.fillStyle=skin;ctx.beginPath();ctx.arc(0,-105,27,0,Math.PI*2);ctx.fill();ctx.fillStyle='#251713';ctx.beginPath();ctx.arc(0,-115,28,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle='#cfa18a';ctx.beginPath();ctx.arc(19,-105,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#1a1a1a';ctx.fillRect(-10,-92,20,5);
+// arms
+let punch=fl.att>0;ctx.lineWidth=18;ctx.lineCap='round';ctx.strokeStyle=skin;ctx.beginPath();ctx.moveTo(-27,-62);ctx.lineTo(punch?-20:-45,-32);ctx.stroke();ctx.strokeStyle='#c92d3d';ctx.beginPath();ctx.moveTo(punch?-20:-45,-32);ctx.lineTo(punch?-50:-55,punch?-45:-15);ctx.stroke();ctx.lineWidth=18;ctx.strokeStyle=skin;ctx.beginPath();ctx.moveTo(27,-62);ctx.lineTo(fl.guard?18:punch?45:43,-30);ctx.stroke();ctx.strokeStyle='#c92d3d';ctx.beginPath();ctx.moveTo(fl.guard?18:punch?45:43,-30);ctx.lineTo(fl.guard?12:punch?58:54,fl.guard?-52:-12);ctx.stroke();ctx.restore();}
+function draw(){ctx.save();ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.7;
+// arena
+const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#263650');sky.addColorStop(.55,'#101827');sky.addColorStop(1,'#080a11');ctx.fillStyle=sky;ctx.fillRect(-20,-20,W+40,H+40);
+// crowd
+for(let i=0;i<35;i++){let x=(i*73)%W,y=H*.4+(i%5)*18;ctx.fillStyle=['#7b9ac2','#c8a278','#b33a55','#53647a'][i%4];ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();ctx.fillRect(x-4,y+4,8,12)}
+// ropes backdrop
+ctx.strokeStyle='#c8d6e4';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(W*.02,H*.43);ctx.lineTo(W*.98,H*.43);ctx.moveTo(W*.02,H*.54);ctx.lineTo(W*.98,H*.54);ctx.moveTo(W*.02,H*.65);ctx.lineTo(W*.98,H*.65);ctx.stroke();
+// posts
+ctx.fillStyle='#111827';ctx.fillRect(W*.04,H*.34,15,H*.38);ctx.fillRect(W*.95,H*.34,15,H*.38);
+// canvas
+ctx.fillStyle='#dbe1e8';ctx.beginPath();ctx.moveTo(W*.12,H*.49);ctx.lineTo(W*.88,H*.49);ctx.lineTo(W*.98,H*.82);ctx.lineTo(W*.02,H*.82);ctx.closePath();ctx.fill();ctx.strokeStyle='#b02038';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='rgba(43,58,77,.12)';for(let i=-5;i<6;i++){ctx.beginPath();ctx.arc(W*.5+i*40,H*.66,4,0,7);ctx.fill()}
+// logos
+ctx.fillStyle='#1a3154';ctx.font='900 '+Math.min(30,W*.025)+'px Arial';ctx.textAlign='center';ctx.fillText('WORLD CHAMPIONSHIP',W*.5,H*.76);
+drawBoxer(p.x,-1,p);drawBoxer(e.x,1,e);
+// particles
+particles.forEach((q,i)=>{ctx.fillStyle='rgba(255,'+(q.color||'220')+',60,.8)';ctx.beginPath();ctx.arc(q.x,q.y,q.s,0,7);ctx.fill();q.x+=q.vx;q.y+=q.vy;q.vy+=.15;q.life--;if(q.life<0)particles.splice(i,1)});
+ctx.restore();if(flash>0){ctx.fillStyle='rgba(255,255,255,'+flash+')';ctx.fillRect(0,0,W,H);flash-=.02}}
+function update(dt){if(active&&!ended){t-=dt;if(t<=0){t=0;ended=true;active=false;announce(p.hp>=e.hp?'ROUND 1 WINNER':'ROUND 1 WINNER',p.hp>=e.hp?'MARCUS KANE':'DIEGO SILVA');menu.style.display='grid';menu.querySelector('button').textContent='FIGHT AGAIN'}
+if(keys.a)p.x-=dt*.38;if(keys.d)p.x+=dt*.38;if(keys.w)p.lean=-1;if(keys.s)p.lean=1;if(!keys.w&&!keys.s)p.lean*=.8;p.x=Math.max(-.55,Math.min(.55,p.x));p.guard=keys.l||p.guard;
+aiTimer-=dt;if(aiTimer<=0&&e.att<=0){if(Math.abs(p.x-e.x)>.28)e.x-=.22*dt;if(Math.random()<.5)attack(e,Math.random()<.55?'jab':'cross');aiTimer=.55+Math.random()*1.1}
+if(Math.abs(p.x-e.x)<.22){if(p.x<e.x){p.x-=.001;e.x+=.001}}}
+for(const a of [p,e]){a.att=Math.max(0,a.att-dt);a.hit=Math.max(0,a.hit-dt);a.dodge=Math.max(0,a.dodge-dt);a.stamina=Math.min(100,a.stamina+dt*12)}p.guard=keys.l||p.guard;document.getElementById('pHealth').style.width=p.hp+'%';document.getElementById('eHealth').style.width=e.hp+'%';document.getElementById('pStamina').style.width=p.stamina+'%';document.getElementById('eStamina').style.width=e.stamina+'%';document.getElementById('timer').textContent=Math.ceil(t);if(p.hp<=0||e.hp<=0&&!ended){ended=true;active=false;const win=p.hp>0;announce(win?'KNOCKOUT!':'KNOCKOUT!',win?'MARCUS WINS':'DIEGO WINS');menu.style.display='grid';menu.querySelector('button').textContent='FIGHT AGAIN'}}
+function loop(now){let dt=Math.min(.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script></body></html>
