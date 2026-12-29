@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Champion's Arena</title>
+  <style>
+    :root { --gold:#f4bd50; --red:#de4b45; --ink:#17171c; --cream:#f4eedf; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; overflow:hidden; font-family:Impact, "Arial Black", sans-serif; background:#15151a; color:var(--cream); user-select:none; }
+    #game { position:relative; width:100vw; height:100vh; min-height:600px; overflow:hidden; background:linear-gradient(180deg,#8fb3c5 0%,#b6cbb4 68%,#738b61 68%,#4c6544 100%); }
+    #game:before { content:""; position:absolute; inset:0; background:radial-gradient(circle at 50% 55%,transparent 0 25%,rgba(24,28,31,.28) 70%,rgba(10,10,12,.72) 100%); pointer-events:none; z-index:2; }
+    .arena { position:absolute; left:50%; bottom:7.5%; width:min(78vw,1100px); height:min(67vh,620px); transform:translateX(-50%); border:18px solid #6d3a27; border-radius:50%; background:radial-gradient(ellipse at 50% 45%,#d8bf8d 0%,#c4a774 58%,#9d804e 59%,#b19158 62%,#73533a 63%,#5c3d2b 68%,transparent 69%), repeating-radial-gradient(ellipse at 50% 45%,#cfb782 0 18px,#be9d66 19px 20px); box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 0 70px rgba(70,41,24,.45); }
+    .arena:before { content:""; position:absolute; inset:11%; border:4px solid rgba(91,62,38,.35); border-radius:50%; }
+    #header { position:absolute; z-index:10; top:20px; left:28px; right:28px; display:flex; align-items:flex-start; justify-content:space-between; pointer-events:none; }
+    .brand { font-size:clamp(25px,3vw,48px); line-height:.82; letter-spacing:-2px; text-transform:uppercase; text-shadow:3px 4px 0 #26222a; transform:rotate(-2deg); }
+    .brand span { display:block; color:var(--gold); font-size:.58em; letter-spacing:5px; text-shadow:2px 3px 0 #26222a; }
+    .stats { display:flex; gap:10px; }
+    .stat { min-width:92px; padding:8px 12px 7px; background:rgba(35,34,38,.94); border:3px solid #e2d7b7; box-shadow:4px 5px 0 rgba(0,0,0,.25); text-align:center; transform:skew(-4deg); }
+    .stat b { display:block; color:var(--gold); font-family:"Arial Black",sans-serif; font-size:20px; line-height:1; }
+    .stat small { font-family:Arial,sans-serif; font-weight:800; font-size:10px; letter-spacing:1.5px; }
+    #hud { position:absolute; z-index:12; left:50%; bottom:22px; transform:translateX(-50%); display:flex; align-items:center; gap:14px; }
+    .bar { width:220px; height:18px; border:3px solid #1d1b20; background:#302c31; box-shadow:3px 4px 0 rgba(0,0,0,.28); transform:skew(-8deg); }
+    .fill { height:100%; width:100%; transition:width .12s; }
+    #playerBar .fill { background:linear-gradient(90deg,#ed6251,#f5ad55); }
+    #enemyBar .fill { background:linear-gradient(90deg,#65a8d8,#9bcce8); }
+    .barName { width:76px; font-size:13px; letter-spacing:1px; text-align:center; text-shadow:2px 2px 0 #222; }
+    #versus { color:var(--gold); font-size:22px; }
+    #player { position:absolute; z-index:6; width:150px; height:210px; left:43%; bottom:26%; transform:translateX(-50%) rotate(-2deg); transition:left .08s, bottom .08s, transform .08s; }
+    #enemy { position:absolute; z-index:5; width:150px; height:210px; left:68%; bottom:28%; transform:translateX(-50%) scale(.92) rotate(2deg); transition:left .12s,bottom .12s,transform .12s; }
+    .fighter { filter:drop-shadow(12px 14px 7px rgba(53,37,24,.38)); }
+    .fighter svg { width:100%; height:100%; overflow:visible; }
+    #enemy .cape { fill:#3c6680; } #enemy .cloth { fill:#b7d2dc; } #enemy .skin { fill:#bd7d54; }
+    .hit { animation:hit .18s linear 2; } .block { animation:block .25s ease-out; } .playerAttack { animation:punch .16s ease-out; }
+    @keyframes hit { 50% { filter:brightness(2) saturate(.2) drop-shadow(12px 14px 7px rgba(53,37,24,.38)); transform:translateX(-50%) translateX(18px) rotate(8deg); } }
+    @keyframes punch { 50% { transform:translateX(-50%) translateX(34px) rotate(-9deg) scale(1.05); } }
+    @keyframes block { 50% { transform:translateX(-50%) translateX(-12px) rotate(-8deg); } }
+    #message { position:absolute; z-index:20; left:50%; top:39%; transform:translate(-50%,-50%) rotate(-2deg); display:none; text-align:center; text-transform:uppercase; text-shadow:5px 6px 0 #222; font-size:clamp(50px,8vw,110px); color:var(--gold); }
+    #message small { display:block; margin-top:8px; font-family:Arial,sans-serif; font-size:16px; letter-spacing:4px; color:#fff; }
+    #start { position:absolute; z-index:30; left:50%; top:50%; transform:translate(-50%,-50%); width:min(430px,86vw); padding:28px; background:rgba(24,23,27,.96); border:5px solid var(--cream); box-shadow:10px 12px 0 rgba(0,0,0,.35); text-align:center; }
+    #start h1 { margin:0 0 8px; font-size:44px; color:var(--gold); letter-spacing:-2px; text-transform:uppercase; }
+    #start p { margin:0 0 18px; font-family:Arial,sans-serif; font-weight:700; color:#ddd; }
+    #start button { border:0; padding:13px 28px; background:var(--red); color:white; font:900 16px Arial,sans-serif; letter-spacing:2px; text-transform:uppercase; cursor:pointer; box-shadow:5px 6px 0 #792e2b; }
+    #start button:hover { background:#ef6258; transform:translateY(-2px); }
+    #controls { position:absolute; z-index:10; right:28px; bottom:62px; display:flex; gap:8px; }
+    .key { width:52px; height:52px; display:grid; place-items:center; background:rgba(27,27,31,.82); border:3px solid #ddd5bc; font-size:17px; box-shadow:3px 4px 0 rgba(0,0,0,.25); }
+    .key small { display:block; position:absolute; margin-top:68px; font:800 9px Arial,sans-serif; letter-spacing:1px; }
+    #flash { position:absolute; z-index:25; inset:0; pointer-events:none; background:white; opacity:0; }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div id="header"><div class="brand">Champion's<span>Arena</span></div><div class="stats"><div class="stat"><b id="score">000</b><small>SCORE</small></div><div class="stat"><b id="round">1</b><small>ROUND</small></div></div></div>
+    <div class="arena"></div>
+    <div id="player" class="fighter"><svg viewBox="0 0 150 210" aria-label="Player fighter">
+      <path class="cape" d="M43 64 Q20 92 27 144 L48 137Z" fill="#8f2e2d"/><ellipse cx="73" cy="46" rx="25" ry="29" fill="#b86c48"/><path d="M49 42 Q52 10 83 15 Q107 20 96 50 Q88 28 75 27 Q59 28 49 42Z" fill="#251d1c"/><path d="M53 65 Q74 55 97 68 L112 121 Q82 145 48 119Z" fill="#c8a55f"/><path d="M48 119 L112 121 L118 177 Q82 192 43 176Z" fill="#7d2527"/><path d="M48 70 L23 112 Q16 126 30 133 L56 101Z" fill="#b86c48"/><path d="M101 68 L128 105 Q136 117 123 127 L92 96Z" fill="#b86c48"/><circle cx="28" cy="125" r="12" fill="#3e2a24"/><circle cx="126" cy="119" r="12" fill="#3e2a24"/><path d="M44 176 L78 176 L72 205 L31 205Z" fill="#352e31"/><path d="M78 176 L116 177 L123 205 L79 205Z" fill="#352e31"/><path d="M42 190 L70 190" stroke="#d9af62" stroke-width="7"/><path d="M81 190 L112 190" stroke="#d9af62" stroke-width="7"/><path d="M65 53 Q73 57 82 53" fill="none" stroke="#4c2b22" stroke-width="3"/><circle cx="62" cy="43" r="3"/><circle cx="86" cy="43" r="3"/><path d="M71 58 Q78 62 83 57" fill="none" stroke="#713d31" stroke-width="2"/><path d="M50 82 Q74 96 101 82" fill="none" stroke="#dfc078" stroke-width="5"/><path d="M54 116 L105 117" stroke="#cfa95d" stroke-width="8"/><rect x="68" y="111" width="23" height="14" fill="#d9b45f" stroke="#70462d" stroke-width="3"/></svg></div>
+    <div id="enemy" class="fighter"><svg viewBox="0 0 150 210" aria-label="Arena champion">
+      <path class="cape" d="M43 64 Q20 92 27 144 L48 137Z" fill="#3c6680"/><ellipse cx="73" cy="46" rx="25" ry="29" fill="#bd7d54"/><path d="M48 42 Q51 11 82 14 Q107 19 98 48 Q88 25 72 27 Q57 28 48 42Z" fill="#e1c08a"/><path d="M53 65 Q74 55 97 68 L112 121 Q82 145 48 119Z" fill="#b7d2dc"/><path d="M48 119 L112 121 L118 177 Q82 192 43 176Z" fill="#3b6177"/><path d="M48 70 L23 112 Q16 126 30 133 L56 101Z" fill="#bd7d54"/><path d="M101 68 L128 105 Q136 117 123 127 L92 96Z" fill="#bd7d54"/><circle cx="28" cy="125" r="12" fill="#3e2a24"/><circle cx="126" cy="119" r="12" fill="#3e2a24"/><path d="M44 176 L78 176 L72 205 L31 205Z" fill="#263a48"/><path d="M78 176 L116 177 L123 205 L79 205Z" fill="#263a48"/><path d="M42 190 L70 190" stroke="#94bacb" stroke-width="7"/><path d="M81 190 L112 190" stroke="#94bacb" stroke-width="7"/><path d="M65 53 Q73 57 82 53" fill="none" stroke="#5d3929" stroke-width="3"/><circle cx="62" cy="43" r="3"/><circle cx="86" cy="43" r="3"/><path d="M71 58 Q78 62 83 57" fill="none" stroke="#713d31" stroke-width="2"/><path d="M50 82 Q74 96 101 82" fill="none" stroke="#d7e2dc" stroke-width="5"/><path d="M54 116 L105 117" stroke="#7ea4b2" stroke-width="8"/><path d="M64 120 L91 120 L94 133 L62 133Z" fill="#d8be78"/></svg></div>
+    <div id="hud"><div class="barName">YOU</div><div id="playerBar" class="bar"><div class="fill"></div></div><div id="versus">VS</div><div id="enemyBar" class="bar"><div class="fill"></div></div><div class="barName" id="enemyName">RIVAL</div></div>
+    <div id="controls"><div class="key">A<small>LEFT</small></div><div class="key">D<small>RIGHT</small></div><div class="key">J<small>STRIKE</small></div><div class="key">K<small>BLOCK</small></div></div>
+    <div id="message"></div>
+    <div id="start"><h1>Champion's Arena</h1><p>Knock out the rival. Use reach and timing.</p><button id="startBtn">Enter the Arena</button></div>
+    <div id="flash"></div>
+  </div>
+<script>
+const game=document.getElementById('game'), player=document.getElementById('player'), enemy=document.getElementById('enemy');
+let px=43, ex=68, pHealth=100, eHealth=100, score=0, round=1, running=false, blocking=false, attacking=false, keys={};
+let lastAttack=0, enemyTimer;
+function setHealth(el,v){el.style.width=Math.max(0,v)+'%'}
+function flash(){const f=document.getElementById('flash');f.style.opacity='.18';setTimeout(()=>f.style.opacity='0',70)}
+function showMessage(text,sub=''){const m=document.getElementById('message');m.innerHTML=text+(sub?`<small>${sub}</small>`:'');m.style.display='block'}
+function hideMessage(){document.getElementById('message').style.display='none'}
+function attack(){
+  if(!running||attacking||Date.now()-lastAttack<280)return; attacking=true;lastAttack=Date.now();
+  player.classList.add('playerAttack');
+  setTimeout(()=>player.classList.remove('playerAttack'),170); setTimeout(()=>attacking=false,230);
+  const dist=Math.abs(ex-px);
+  if(dist<16){eHealth-=12+Math.floor(Math.random()*7);setHealth(document.querySelector('#enemyBar .fill'),eHealth);enemy.classList.add('hit');score+=100;document.getElementById('score').textContent=String(score).padStart(3,'0');flash();setTimeout(()=>enemy.classList.remove('hit'),220)}
+  if(eHealth<=0)win();
+}
+function enemyAction(){
+  if(!running)return;
+  const dist=ex-px;
+  if(Math.abs(dist)>11) ex-=Math.sign(dist)*(.7+round*.18); else if(Math.random()<.45){
+    if(blocking)return;
+    enemy.classList.add('playerAttack');setTimeout(()=>enemy.classList.remove('playerAttack'),170);
+    if(Math.random()<.28){pHealth-=2}else{pHealth-=7+round*2;setHealth(document.querySelector('#playerBar .fill'),pHealth);player.classList.add('hit');flash();setTimeout(()=>player.classList.remove('hit'),220)}
+  } else if(Math.random()<.55){ex=Math.min(78,Math.max(57,ex+(Math.random()>.5?3:-3)))}
+  ex=Math.max(57,Math.min(82,ex));px=Math.max(20,Math.min(64,px));enemy.style.left=ex+'%';enemy.style.bottom=(28+Math.sin(Date.now()/350)*1.2)+'%';
+  if(pHealth<=0)lose();
+}
+function win(){running=false;clearInterval(enemyTimer);showMessage('Knockout','Click to continue');setTimeout(()=>{const s=document.getElementById('start');s.querySelector('h1').textContent='Victory!';s.querySelector('p').textContent=`Round ${round} cleared — score ${score}`;s.querySelector('button').textContent='Next Rival';s.style.display='block';round++;document.getElementById('round').textContent=round},700)}
+function lose(){running=false;clearInterval(enemyTimer);showMessage('Defeated','Try again');setTimeout(()=>{const s=document.getElementById('start');s.querySelector('h1').textContent='Down for the Count';s.querySelector('p').textContent=`Final score ${score}`;s.querySelector('button').textContent='Fight Again';s.style.display='block'},500)}
+function loop(){if(!running)return;if(keys.a)px-=.75;if(keys.d)px+=.75;player.style.left=px+'%';requestAnimationFrame(loop)}
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='a')keys.a=true;if(k==='d')keys.d=true;if(k==='j')attack();if(k==='k'){blocking=true;player.classList.add('block')}if(['a','d','j','k'].includes(k))e.preventEventDefault?.()});
+window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='a')keys.a=false;if(k==='d')keys.d=false;if(k==='k'){blocking=false;player.classList.remove('block')}});
+document.querySelectorAll('.key').forEach((q,i)=>{q.addEventListener('pointerdown',()=>{if(i===0)keys.a=true;if(i===1)keys.d=true;if(i===2)attack();if(i===3){blocking=true;player.classList.add('block')}});q.addEventListener('pointerup',()=>{if(i===0)keys.a=false;if(i===1)keys.d=false;if(i===3){blocking=false;player.classList.remove('block')}})});
+function start(){const s=document.getElementById('start');s.style.display='none';hideMessage();pHealth=100;eHealth=Math.min(150,100+(round-1)*18);setHealth(document.querySelector('#playerBar .fill'),pHealth);setHealth(document.querySelector('#enemyBar .fill'),eHealth);px=43;ex=68;player.style.left=px+'%';enemy.style.left=ex+'%';running=true;clearInterval(enemyTimer);enemyTimer=setInterval(enemyAction,260);loop()}
+document.getElementById('startBtn').addEventListener('click',start);
+// reset score on defeated fight
+startBtn=document.getElementById('startBtn');
+</script>
+</body>
+</html>
