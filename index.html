@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ultimate Football 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07130d;font-family:Impact,'Arial Black',system-ui,sans-serif}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;inset:0;pointer-events:none;color:white;text-shadow:0 3px 8px #000}
+.top{position:absolute;left:50%;top:18px;transform:translateX(-50%);display:flex;align-items:center;background:linear-gradient(90deg,#132a75 0 38%,#f4f4f4 38% 62%,#9a1725 62%);border:3px solid rgba(255,255,255,.9);border-radius:16px;box-shadow:0 8px 25px #0008;overflow:hidden;min-width:340px;height:78px}
+.team{width:38%;height:100%;display:flex;align-items:center;justify-content:center;font-size:18px;letter-spacing:1px}.score{width:24%;height:100%;background:#0b0b10;display:flex;align-items:center;justify-content:center;font-size:38px}.clock{position:absolute;top:82px;width:150px;left:50%;transform:translateX(-50%);text-align:center;background:#111a;color:#fff;font-size:19px;padding:6px 12px;border-radius:0 0 12px 12px}
+#goal{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.4);font-size:82px;color:#ffe329;opacity:0;text-align:center;-webkit-text-stroke:3px #1a2432;transition:.25s}.show{opacity:1!important;transform:translate(-50%,-50%) scale(1)!important}
+#help{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);font-family:system-ui,sans-serif;font-weight:800;font-size:13px;color:#eef5ff;background:#06111ddd;padding:9px 15px;border-radius:20px;border:1px solid #fff5}
+#menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#173c2daa,#020806dd);pointer-events:auto;transition:.25s}.card{text-align:center;color:white;text-shadow:0 5px 15px #000}.card h1{font-size:clamp(48px,9vw,110px);line-height:.82;margin:0 0 18px;letter-spacing:-3px}.card h1 span{display:block;color:#ffd82e;font-size:.58em;letter-spacing:4px}.card p{font-family:system-ui,sans-serif;color:#c9d7de;font-size:14px}button{pointer-events:auto;border:0;border-radius:12px;padding:17px 34px;background:linear-gradient(#ffdf32,#e7a900);color:#182014;font-family:Impact,'Arial Black',sans-serif;font-size:23px;box-shadow:0 8px 0 #8b6500,0 15px 30px #0008;cursor:pointer}button:active{transform:translateY(5px);box-shadow:0 3px 0 #8b6500}#stamina{position:absolute;left:24px;bottom:24px;width:180px;height:12px;border-radius:8px;border:2px solid #fff;background:#222;overflow:hidden}#stamina i{display:block;height:100%;width:100%;background:#62f17d}
+.mobile{display:none;position:absolute;right:18px;bottom:18px;width:94px;height:94px;border-radius:50%;background:#ffffff22;border:3px solid #fff8;color:white;font-size:32px;text-align:center;line-height:88px}
+@media(max-width:700px),(pointer:coarse){#help{display:none}.mobile{display:block}.top{top:8px;height:58px;min-width:280px}.clock{top:62px}.team{font-size:14px}.score{font-size:29px}#stamina{bottom:16px}}
+</style>
+</head><body>
+<canvas id="c"></canvas>
+<div id="hud"><div class="top"><div class="team">ATLAS FC</div><div class="score"><span id="s1">0</span>&nbsp;-&nbsp;<span id="s2">0</span></div><div class="team">NIGHT FC</div></div><div class="clock" id="clock">01:30</div><div id="goal">GOAL!</div><div id="stamina"><i id="energy"></i></div><div id="help">WASD / ARROWS MOVE &nbsp;•&nbsp; SPACE SHOOT / TACKLE &nbsp;•&nbsp; SHIFT SPRINT</div><div class="mobile" id="kick">⚡</div></div>
+<div id="menu"><div class="card"><h1>ULTIMATE<span>FOOTBALL 3D</span></h1><p>Attack in blue • Win before the final whistle</p><br><button id="play">KICK OFF</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const canvas=document.getElementById('c'), menu=document.getElementById('menu'), goalEl=document.getElementById('goal');
+let scene,camera,renderer,ball,player,keeper;let opp=[];const keys={};let playing=false,score=[0,0],time=90,ballV={x:0,z:0},goalLock=false,last=performance.now(),kickCooldown=0;
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x88b9df);scene.fog=new THREE.Fog(0x88b9df,70,150);
+ camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,500);camera.position.set(0,38,55);
+ renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ scene.add(new THREE.HemisphereLight(0xddeeff,0x27351d,1.15));let sun=new THREE.DirectionalLight(0xffffff,1.2);sun.position.set(-30,55,-20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+ let grass=new THREE.Mesh(new THREE.PlaneGeometry(70,110),new THREE.MeshStandardMaterial({color:0x1e963a,roughness:.9}));grass.rotation.x=-Math.PI/2;grass.receiveShadow=true;scene.add(grass);
+ for(let z=-44;z<=44;z+=11){let g=new THREE.Mesh(new THREE.PlaneGeometry(70,.4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.14}));g.rotation.x=-Math.PI/2;g.position.set(0,.012,z);scene.add(g)}
+ let lineMat=new THREE.MeshBasicMaterial({color:0xeef7ed});function line(w,h,x,z){let m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),lineMat);m.rotation.x=-Math.PI/2;m.position.set(x,.018,z);scene.add(m)}line(70,.18,0,0);line(.18,110,0,0);line(70,.18,0,-52);line(70,.18,0,52);line(.18,110,-35,0);line(.18,110,35,0);
+ let ring=new THREE.Mesh(new THREE.RingGeometry(9,9.25,64),lineMat);ring.rotation.x=-Math.PI/2;ring.position.y=.02;scene.add(ring);
+ let center=new THREE.Mesh(new THREE.CircleGeometry(.35,24),lineMat);center.rotation.x=-Math.PI/2;center.position.y=.025;scene.add(center);
+ makeGoals();makeStands();
+ player=makePlayer(0,0,0x1f67c7,true);ball=makeBall();keeper=makePlayer(0,-48,0xffc62a,false);keeper.scale.set(.9,.9,.9);
+ opp=[makePlayer(-12,-14,0xa81932,false),makePlayer(12,-16,0xa81932,false),makePlayer(-20,6,0xa81932,false),makePlayer(20,8,0xa81932,false)];
+ player.position.set(0,0,18);ball.position.set(0,.5,14);
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')kick()});addEventListener('keyup',e=>keys[e.key.toLower()] = false); 
+ document.getElementById('kick').addEventListener('pointerdown',kick);
+ animate();
+}
+function makeGoals(){for(const z of [-52,52]){let x0=z===-52?-1:1;let g=new THREE.Group();let postMat=new THREE.MeshStandardMaterial({color:0xf7f7f7,roughness:.4});for(const x of [-9,9]){let p=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,7,12),postMat);p.position.set(x,3.5,z);p.castShadow=true;g.add(p)}let bar=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,18,12),postMat);bar.rotation.z=Math.PI/2;bar.position.set(0,7,z);g.add(bar);let net=new THREE.Mesh(new THREE.PlaneGeometry(18,7),new THREE.MeshBasicMaterial({color:0xdde7e4,transparent:true,opacity:.22,side:THREE.DoubleSide,wireframe:true}));net.position.set(0,3.5,z+(z<0?1:-1)*1.7);g.add(net);scene.add(g)}}
+function makeStands(){for(let side of [-1,1]){let stand=new THREE.Mesh(new THREE.BoxGeometry(82,12,12),new THREE.MeshStandardMaterial({color:0x26384c,roughness:.8}));stand.position.set(0,5,side*65);stand.receiveShadow=true;scene.add(stand);for(let i=-36;i<=36;i+=4){let seat=new THREE.Mesh(new THREE.BoxGeometry(2.8,.7,.8),new THREE.MeshStandardMaterial({color:i%3?0xe8e6df:0xd8a928}));seat.position.set(i,10,side*61);scene.add(seat)}}}
+function makePlayer(x,z,color,main){let g=new THREE.Group();let body=new THREE.Mesh(new THREE.CapsuleGeometry(.75,1.7,5,10),new THREE.MeshStandardMaterial({color,roughness:.55}));body.position.y=1.8;body.castShadow=true;g.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.55,16,12),new THREE.MeshStandardMaterial({color:0xc78d62,roughness:.7}));head.position.y=3.55;head.castShadow=true;g.add(head);for(let sx of [-.45,.45]){let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.28,1.1,4,8),new THREE.MeshStandardMaterial({color:0x172b65}));leg.position.set(sx,.65,0);leg.castShadow=true;g.add(leg)}g.position.set(x,0,z);scene.add(g);return g}
+function makeBall(){let b=new THREE.Mesh(new THREE.IcosahedronGeometry(.55,2),new THREE.MeshStandardMaterial({color:0xf1eee0,roughness:.45}));b.castShadow=true;scene.add(b);return b}
+function kick(){if(!playing||kickCooldown>0)return;let dx=ball.position.x-player.position.x,dz=ball.position.z-player.position.z,d=Math.hypot(dx,dz);if(d<3.2){let aim=0.25*((keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0));ballV.x=dx/d*12+(keys.d||keys.arrowright?.5:0)-(keys.a||keys.arrowleft?.5:0);ballV.z=-18+(keys.w||keys.arrowup?-4:0);kickCooldown=.35}}
+function resetKick(team){playing=false;goalEl.classList.add('show');setTimeout(()=>{goalEl.classList.remove('show');player.position.set(0,0,18);opp.forEach((o,i)=>o.position.set(i%2?12:-12, i<2?-14:6,));keeper.position.set(0,0,-48);ball.position.set(0,.5,14);ballV={x:0,z:0};playing=true},1400)}
+function animate(now=performance.now()){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.033);last=now;if(playing){update(dt);time-=dt;if(time<=0){time=0;playing=false;menu.querySelector('h1').innerHTML=score[0]>score[1]?'YOU WIN!<span>FULL TIME</span>':score[0]<score[1]?'YOU LOST<span>FULL TIME</span>':'DRAW!<span>FULL TIME</span>';menu.style.display='flex'}}render();}
+function update(dt){kickCooldown-=dt;let vx=((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)),vz=((keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0));let len=Math.hypot(vx,vz)||1,sprint=(keys.shift)&&document.getElementById('energy').offsetWidth>20,speed=sprint?12:8;vx=vx/len*speed*dt;vz=vz/len*speed*dt;player.position.x=Math.max(-32,Math.min(32,player.position.x+vx));player.position.z=Math.max(-49,Math.min(49,player.position.z+vz));if(vx||vz)player.rotation.y=Math.atan2(vx,vz);let en=document.getElementById('energy');en.style.width=Math.max(0,Math.min(100,parseFloat(en.style.width||100)+(sprint?-28:16)*dt))+'%';
+ ballV.x*=Math.pow(.985,dt*60);ballV.z*=Math.pow(.985,dt*60);ball.position.x+=ballV.x*dt;ball.position.z+=ballV.z*dt;ball.rotation.x-=ballV.z*dt;ball.rotation.z-=ballV.x*dt;if(Math.abs(ball.position.x)>33){ball.position.x=Math.sign(ball.position.x)*33;ballV.x*=-.55}if(ball.position.z>53||ball.position.z<-53){ball.position.z=Math.sign(ball.position.z)*53;ballV.z*=-.55}
+ let pd=Math.hypot(ball.position.x-player.position.x,ball.position.z-player.position.z);if(pd<1.8){ball.position.x+=(ball.position.x-player.position.x)*.04;ball.position.z+=(ball.position.z-player.position.z)*.04}
+ for(let o of opp){let dx=ball.position.x-o.position.x,dz=ball.position.z-o.position.z,d=Math.hypot(dx,dz)||1;if(d>2){o.position.x+=dx/d*3.4*dt;o.position.z+=dz/d*3.4*dt;o.rotation.y=Math.atan2(dx,dz)}if(Math.hypot(ball.position.x-o.position.x,ball.position.z-o.position.z)<1.7&&Math.random()<.025){ballV.x=dx/d*7;ballV.z=dz/d*7}}
+ let kd=Math.hypot(ball.position.x-keeper.position.x,ball.position.z-keeper.position.z);keeper.position.x+=(ball.position.x-keeper.position.x)*1.5*dt;keeper.position.x=Math.max(-8,Math.min(8,keeper.position.x));if(kd<1.8){ballV.z=Math.sign(ball.position.z)*9}
+ if(!goalLock&&Math.abs(ball.position.x)<9&&((ball.position.z<-50&&ballV.z<0)||(ball.position.z>50&&ballV.z>0))){goalLock=true;if(ball.position.z<0){score[1]++;document.getElementById('s2').textContent=score[1]}else{score[0]++;document.getElementById('s1').textContent=score[0]}resetKick(score);setTimeout(()=>goalLock=false,1700)}
+ let m=Math.ceil(time/60),s=Math.ceil(time%60);document.getElementById('clock').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+ let target=new THREE.Vector3(player.position.x,11,player.position.z+20);camera.position.lerp(target,.035);camera.lookAt(player.position.x,2,player.position.z-8);
+}
+function render(){renderer.render(scene,camera)}
+init();document.getElementById('play').onclick=()=>{menu.style.display='none';playing=true;time=90;score=[0,0];document.getElementById('s1').textContent='0';document.getElementById('s2').textContent='0';player.position.set(0,0,18);ball.position.set(0,.5,14)};
+</script></body></html>
