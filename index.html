@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>Warriors of Ancient Ireland</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101712;font-family:Georgia,'Times New Roman',serif;color:#f2eddb;user-select:none}
+canvas{display:block;width:100%;height:100%}.grain{position:fixed;inset:0;pointer-events:none;opacity:.11;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");mix-blend-mode:overlay}
+#hud{position:fixed;top:0;left:0;right:0;height:88px;padding:14px 18px 10px;display:flex;justify-content:space-between;align-items:flex-start;background:linear-gradient(180deg,rgba(8,16,11,.92),rgba(8,16,11,.25) 75%,transparent);pointer-events:none;text-shadow:0 2px 3px #000}
+.brand{font-size:22px;letter-spacing:5px;text-transform:uppercase;color:#dce7c2}.brand b{display:block;color:#d6b35b;font-size:10px;letter-spacing:4px;margin-top:4px}.statbar{display:flex;gap:15px}.stat{text-align:right}.stat span{display:block;font:700 9px Arial,sans-serif;letter-spacing:2px;color:#aebc9d;text-transform:uppercase}.stat strong{font-size:20px;color:#f3df9c}.stat.health strong{color:#e9a899}
+#banner{position:fixed;left:50%;top:106px;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:.25s}.show{opacity:1!important}.title{font-size:34px;letter-spacing:4px;text-transform:uppercase;color:#eddfad;text-shadow:0 3px 12px #000}.subtitle{margin-top:5px;font:700 10px Arial,sans-serif;letter-spacing:4px;color:#aeca99}
+#controls{position:fixed;left:18px;bottom:18px;display:flex;gap:8px}.key{width:48px;height:48px;border:1px solid rgba(220,223,178,.25);border-radius:50%;display:grid;place-items:center;background:rgba(8,15,10,.72);font:700 16px Arial,sans-serif;color:#c9d2ad;box-shadow:inset 0 0 12px rgba(211,191,111,.08);touch-action:none}.key.wide{width:68px;border-radius:24px}.key.attack{border-color:rgba(213,179,91,.55);color:#dfc36e}
+#tip{position:fixed;right:18px;bottom:23px;text-align:right;font:700 9px Arial,sans-serif;letter-spacing:2px;color:#9cab8c;line-height:1.8}#tip b{color:#dbc477}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(25,46,34,.3),rgba(6,10,8,.88));opacity:0;pointer-events:none;transition:.35s}.visible{opacity:1!important;pointer-events:auto!important}.card{text-align:center;min-width:min(440px,86vw);padding:38px 30px 34px;border-top:1px solid #a69d63;border-bottom:1px solid #5d6548;background:linear-gradient(90deg,transparent,rgba(12,24,16,.92) 18%,rgba(12,24,16,.92) 82%,transparent)}.card h1{margin:0;font-size:38px;letter-spacing:7px;text-transform:uppercase;color:#e6dda9}.card p{font:700 11px Arial,sans-serif;letter-spacing:3px;color:#9fac91}.card button{margin-top:18px;border:1px solid #b9a968;background:rgba(26,40,27,.9);color:#eee0a4;padding:13px 28px;font:700 11px Arial,sans-serif;letter-spacing:3px;text-transform:uppercase;cursor:pointer}.card button:hover{background:#3a4b32}
+@media(max-width:700px){.brand{font-size:15px}.brand b{display:none}.statbar{gap:8px}.stat strong{font-size:16px}.title{font-size:24px}.card h1{font-size:28px}#tip{display:none}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas><div class="grain"></div>
+<div id="hud"><div class="brand">Warriors <b>of Ancient Ireland</b></div><div class="statbar"><div class="stat health"><span>Health</span><strong id="hp">100</strong></div><div class="stat"><span>Gold</span><strong id="gold">0</strong></div><div class="stat"><span>Foes</span><strong id="foes">0</strong></div></div></div>
+<div id="banner"><div class="title" id="btitle">The Battle Begins</div><div class="subtitle" id="bsub">Defend the emerald isle</div></div>
+<div id="controls"><div class="key" data-key="a">A</div><div class="key" data-key="d">D</div><div class="key wide attack" data-key=" ">STRIKE</div></div>
+<div id="tip">W / ↑ <b>Jump</b><br/>A D / ← → <b>Move</b><br/>Space <b>Strike</b></div>
+<div id="overlay" class="visible"><div class="card"><h1 id="otitle">The Emerald War</h1><p id="osub">FACE THE INVADERS • CLAIM THE HILL</p><button id="start">Begin the battle</button></div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,dpr;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const keys={};let running=false,won=false,last=0,t=0,shake=0;
+const banner=document.getElementById('banner');function showBanner(a,b){btitle.textContent=a;bsub.textContent=b;banner.classList.add('show');setTimeout(()=>banner.classList.remove('show'),1800)}
+const player={x:180,y:0,vx:0,vy:0,w:30,h:82,hp:100,face:1,atk:0,inv:0,coins:0,slain:0};let foes=[],particles=[],clouds=[],rain=[];
+function groundY(){return H*.76}function reset(){running=true;won=false;t=0;shake=0;player.x=170;player.y=groundY()-player.h;player.vx=0;player.vy=0;player.hp=100;player.coins=0;player.slain=0;player.face=1;foes=[];particles=[];for(let i=0;i<7;i++)spawnFoe(i<3?70+i*170:H*.45+i*180);rain=[];for(let i=0;i<40;i++)rain.push({x:Math.random()*W,y:Math.random()*H,s:Math.random()*12+8});clouds=[];for(let i=0;i<8;i++)clouds.push({x:Math.random()*W,y:Math.random()*H*.38+20,s:Math.random()*80+130,a:Math.random()*35+25});overlay.classList.remove('visible');showBanner('The Battle Begins','Defend the emerald isle')}
+function spawnFoe(x){foes.push({x,y:groundY()-75,vx:0,vy:0,w:32,h:75,hp:2,face:-1,atk:0,inv:0,seed:Math.random()*10})}
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '||e.key==='ArrowUp'||e.key.toLowerCase()==='w')e.preventPreventDefault?.();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('.key').forEach(k=>{const key=k.dataset.key;const down=e=>{e.preventDefault();keys[key]=true};const up=e=>{e.preventDefault();keys[key]=false};k.addEventListener('pointerdown',down);k.addEventListener('pointerup',up);k.addEventListener('pointercancel',up)});
+start.onclick=reset;
+function swing(){if(!running||player.atk>0)return;player.atk=.28;for(const f of foes){if(f.inv<=0&&Math.abs(f.x-player.x)<68&&Math.sign(f.x-player.x||player.face)===player.face||f.inv<=0&&Math.abs(f.x-player.x)<55){f.hp--;f.inv=.35;f.vx=player.face*180;shake=5;for(let i=0;i<8;i++)particles.push({x:f.x,y:f.y+25,vx:(Math.random()-.5)*150,vy:-Math.random()*130,life:.5,c:'#d7d0a3'})}}}
+addEventListener('keydown',e=>{if(e.key===' ')swing();if((e.key==='w'||e.key==='ArrowUp')&&player.y>=groundY()-player.h-2)player.vy=-520});
+function update(dt){if(!running)return;t+=dt;if(shake>0)shake-=dt*25;player.inv=Math.max(0,player.inv-dt);player.atk=Math.max(0,player.atk-dt);const left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright;if(left){player.vx-=900*dt;player.face=-1}if(right){player.vx+=900*dt;player.face=1}if(!left&&!right)player.vx*=Math.pow(.04,dt);player.vx=Math.max(-220,Math.min(220,player.vx));player.vy+=1050*dt;player.x+=player.vx*dt;player.y+=player.vy*dt;if(player.y>groundY()-player.h){player.y=groundY()-player.h;player.vy=0}player.x=Math.max(35,Math.min(W-35,player.x));
+for(const f of foes){f.inv=Math.max(0,f.inv-dt);f.atk=Math.max(0,f.atk-dt);let dx=player.x-f.x;if(Math.abs(dx)>48)f.vx+=(dx>0?1:-1)*90*dt;else f.vx*=.82;f.vx=Math.max(-105,Math.min(105,f.vx));f.face=dx>0?1:-1;f.x+=f.vx;f.y=groundY()-f.h;f.y+=Math.sin(t*3+f.seed)*1.5;if(Math.abs(dx)<42&&Math.abs(player.y-f.y)<70&&f.atk<=0&&f.inv<=0){f.atk=.9;if(player.inv<=0){player.hp-=12;player.inv=.7;player.vx=f.face*220;shake=10;for(let i=0;i<12;i++)particles.push({x:player.x,y:player.y+35,vx:(Math.random()-.5)*180,vy:-Math.random()*160,life:.55,c:'#a33e35'})}}if(f.hp<=0){f.dead=true}}
+for(let i=foes.length-1;i>=0;i--)if(foes[i].dead){let f=foes[i];player.slain++;player.coins+=18;for(let j=0;j<16;j++)particles.push({x:f.x,y:f.y+35,vx:(Math.random()-.5)*220,vy:-Math.random()*200,life:.8,c:j%3?'#7b4d32':'#d8bf63'});foes.splice(i,1)}
+for(const p of particles){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt}particles=particles.filter(p=>p.life>0);
+for(const r of rain){r.y+=r.s*dt*35;r.x-=r.s*dt*8;if(r.y>H){r.y=-20;r.x=Math.random()*W}}
+if(player.hp<=0){player.hp=0;running=false;otitle.textContent='The Isle Has Fallen';osub.textContent=`${player.slain} FOES DEFEATED • ${player.coins} GOLD`;start.textContent='Rise Again';overlay.classList.add('visible')}
+if(!foes.length&&!won){won=true;running=false;setTimeout(()=>{otitle.textContent='Victory at Tara';osub.textContent=`${player.coins} GOLD CLAIMED • THE ISLE IS FREE`;start.textContent='Fight Again';overlay.classList.add('visible')},500)}
+updateHUD()}
+function updateHUD(){hp.textContent=Math.max(0,Math.ceil(player.hp));gold.textContent=player.coins;foes.textContent=foes.length}
+function hill(){ctx.fillStyle='#2a3d2e';ctx.fillRect(0,groundY(),W,H-groundY());ctx.fillStyle='#1d3024';ctx.beginPath();ctx.moveTo(0,groundY()+8);for(let x=0;x<=W;x+=60)ctx.lineTo(x,groundY()-Math.abs(Math.sin(x*.008)*38)-Math.random()*0);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ctx.fillStyle='#44543a';for(let i=0;i<18;i++){let x=(i*137)%W,y=groundY()-28-Math.sin(i)*12;ctx.beginPath();ctx.ellipse(x,y,42,7,0,0,Math.PI*2);ctx.fill()}
+// distant stones
+ctx.fillStyle='#7b8372';for(let i=0;i<5;i++){let x=W*.68+i*65,s=H*.09;ctx.fillRect(x,groundY()-s,s*.22,s);ctx.fillRect(x-8,groundY()-s,s*.5,7)}
+// grass
+ctx.strokeStyle='#52643e';ctx.lineWidth=1;for(let i=0;i<180;i++){let x=(i*83)%W,y=groundY()+((i*47)%Math.max(20,H-groundY()-10));ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.sin(i)*4,y-8-Math.random()*4);ctx.stroke()}}
+function drawCharacter(c,isPlayer){let x=c.x,y=c.y,face=c.face;if(isPlayer&&c.inv>0&&Math.floor(t*18)%2)return;ctx.save();ctx.translate(x,y);ctx.scale(face,1);ctx.globalAlpha=1;
+// cape
+ctx.fillStyle=isPlayer?'#6f1f20':'#4b3526';ctx.beginPath();ctx.moveTo(-12,18);ctx.lineTo(-27,58);ctx.lineTo(-18,80);ctx.lineTo(13,61);ctx.closePath();ctx.fill();
+// legs
+ctx.fillStyle='#7a6a49';ctx.fillRect(-13,57,10,22);ctx.fillRect(5,57,10,22);ctx.fillStyle='#2b2119';ctx.fillRect(-16,76,14,5);ctx.fillRect(5,76,15,5);
+// tunic
+ctx.fillStyle=isPlayer?'#9d8d4e':'#6a4b32';ctx.beginPath();ctx.moveTo(-18,20);ctx.lineTo(16,20);ctx.lineTo(20,58);ctx.lineTo(-18,58);ctx.closePath();ctx.fill();ctx.fillStyle=isPlayer?'#c8b978':'#9a7b50';ctx.fillRect(-14,37,30,4);
+// shield
+ctx.fillStyle=isPlayer?'#d9c56f':'#6f6a50';ctx.beginPath();ctx.ellipse(-20,48,18,24,-.15,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#3b3a2c';ctx.lineWidth=3;ctx.stroke();ctx.beginPath();ctx.arc(-20,48,7,0,Math.PI*2);ctx.stroke();
+// arm / sword
+ctx.strokeStyle='#b9a776';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(10,28);ctx.lineTo(23,46);ctx.stroke();let sword= isPlayer&&player.atk>0? -(.28-player.atk)*3 : 0;ctx.save();ctx.translate(23,46);ctx.rotate(sword);ctx.fillStyle='#bac1b1';ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(50,-7);ctx.lineTo(57,0);ctx.lineTo(50,7);ctx.lineTo(0,3);ctx.closePath();ctx.fill();ctx.fillStyle='#b79d55';ctx.fillRect(-5,-8,7,16);ctx.restore();
+// head/helmet
+ctx.fillStyle='#b58c63';ctx.beginPath();ctx.arc(0,12,12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#8c8b78';ctx.beginPath();ctx.moveTo(-14,11);ctx.lineTo(-10,-2);ctx.quadraticCurveTo(0,-12,12,-2);ctx.lineTo(14,11);ctx.closePath();ctx.fill();ctx.fillStyle='#d0c68b';ctx.fillRect(-2,-5,4,20);ctx.restore()}
+function draw(){ctx.clearRect(0,0,W,H);let sx=shake? (Math.random()-.5)*shake:0,sy=shake?(Math.random()-.5)*shake:0;ctx.save();ctx.translate(sx,sy);
+// sky
+let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#778c80');g.addColorStop(.48,'#8b9a78');g.addColorStop(1,'#384939');ctx.fillStyle=g;ctx.fillRect(-20,-20,W+40,H+40);
+// clouds
+ctx.fillStyle='rgba(224,224,194,.18)';for(const c of clouds){ctx.beginPath();ctx.ellipse(c.x,c.y,c.s,c.s*.18,0,0,Math.PI*2);ctx.fill()}
+// mountains
+ctx.fillStyle='#5d7062';ctx.beginPath();ctx.moveTo(0,groundY()-90);for(let x=0;x<=W;x+=100)ctx.lineTo(x,groundY()-110-Math.sin(x*.012)*55);ctx.lineTo(W,groundY());ctx.lineTo(0,groundY());ctx.fill();ctx.fillStyle='#465949';ctx.beginPath();ctx.moveTo(0,groundY()-35);for(let x=0;x<=W;x+=140)ctx.lineTo(x,groundY()-60-Math.cos(x*.009)*30);ctx.lineTo(W,groundY());ctx.lineTo(0,groundY());ctx.fill();
+// rain shafts
+ctx.strokeStyle='rgba(205,215,190,.14)';ctx.lineWidth=1;for(const r of rain){ctx.beginPath();ctx.moveTo(r.x,r.y);ctx.lineTo(r.x-7,r.y+12);ctx.stroke()}hill();drawCharacter(player,true);for(const f of foes)drawCharacter(f,false);for(const p of particles){ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,3,3)}ctx.globalAlpha=1;ctx.restore()}
+function loop(now){let dt=Math.min(.033,(now-last)/1000||0);last=now;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script>
+</body>
+</html>
