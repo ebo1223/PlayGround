@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fighting Irish Legends</title>
+  <style>
+    :global(*){}
+    :root{--gold:#f6c84a;--green:#087c3b;--cream:#f4edda;--ink:#08130d}
+    *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07130d;font-family:Impact,'Arial Black',sans-serif;color:white}
+    #game{position:relative;width:100vw;height:100vh;overflow:hidden;background:#12351f}
+    canvas{display:block;width:100%;height:100%}
+    .grain{position:absolute;inset:0;pointer-events:none;opacity:.08;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E")}
+    #ui{position:absolute;inset:0;pointer-events:none}
+    .topbar{position:absolute;top:20px;left:3%;right:3%;height:104px;display:grid;grid-template-columns:1fr 140px 1fr;align-items:start}
+    .fighter-card{height:78px;display:flex;align-items:center;background:linear-gradient(90deg,rgba(5,28,16,.95),rgba(5,28,16,.62));border-top:3px solid var(--gold);clip-path:polygon(0 0,92% 0,100% 100%,0 100%)}
+    .fighter-card.right{justify-content:flex-end;text-align:right;background:linear-gradient(270deg,rgba(5,28,16,.95),rgba(5,28,16,.62));clip-path:polygon(8% 0,100% 0,100% 100%,0 100%)}
+    .portrait{width:68px;height:68px;margin:5px 10px;border:2px solid var(--gold);border-radius:50%;overflow:hidden;background:#c5ab68;display:grid;place-items:center;font-size:42px}
+    .portrait.right{order:2}
+    .namebox{letter-spacing:1.5px}.namebox small{display:block;color:var(--gold);font-family:Arial,sans-serif;font-weight:800;font-size:11px}.namebox b{display:block;font-size:20px}
+    .meter{position:absolute;top:73px;width:40%;height:11px;background:#1b241f;border:2px solid #d7c696;padding:1px}.meter.left{left:3%}.meter.right{right:3%}.health{height:100%;background:linear-gradient(90deg,#f6df72,#63bd5c);box-shadow:0 0 10px #70cf65}.right .health{margin-left:auto;background:linear-gradient(270deg,#f6df72,#63bd5c)}
+    .round{height:75px;text-align:center;padding-top:4px}.round span{display:block;color:var(--gold);font-family:Arial,sans-serif;font-size:11px;font-weight:900;letter-spacing:2px}.timer{font-size:46px;line-height:43px;text-shadow:3px 3px 0 #07130d}.score{font-size:15px;color:white;letter-spacing:10px;margin-right:-10px}
+    #message{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);font-size:68px;letter-spacing:5px;text-align:center;text-shadow:5px 5px 0 #07130d,0 0 30px #000;opacity:0}
+    #message.show{animation:flash 1.25s ease}
+    @keyframes flash{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0}}
+    #start{position:absolute;inset:0;pointer-events:auto;background:linear-gradient(90deg,rgba(3,17,10,.96) 0%,rgba(3,17,10,.82) 48%,rgba(3,17,10,.35) 100%);display:flex;align-items:center;padding-left:7%}
+    #start.hidden{display:none}.title-wrap{width:min(700px,68vw)}
+    .eyebrow{color:var(--gold);font-family:Arial,sans-serif;font-weight:900;letter-spacing:7px;font-size:13px;margin-bottom:12px}.title-wrap h1{margin:0;font-size:clamp(58px,8vw,112px);line-height:.77;letter-spacing:-3px;text-transform:uppercase;text-shadow:5px 7px 0 #092b19}.title-wrap h1 em{display:block;color:var(--gold);font-style:normal;-webkit-text-stroke:2px #ffe69a}.title-wrap p{font-family:Georgia,serif;font-size:17px;line-height:1.5;max-width:520px;color:#e7e1cf;margin:28px 0}
+    .buttons{display:flex;gap:12px}.button{border:0;pointer-events:auto;cursor:pointer;color:#07130d;background:var(--gold);height:52px;padding:0 24px;font-family:Arial,sans-serif;font-weight:950;letter-spacing:1.5px;text-transform:uppercase;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);box-shadow:0 6px 0 #9b781d}.button.secondary{background:#eee3bd}.button:active{transform:translateY(4px);box-shadow:0 2px 0 #9b781d}
+    #controls{position:absolute;right:20px;bottom:16px;color:#dce7d9;font-family:Arial,sans-serif;font-size:11px;text-align:right;background:rgba(4,20,12,.65);padding:8px 10px;border-right:2px solid var(--gold)}
+    #pause{position:absolute;right:22px;top:116px;pointer-events:auto;border:1px solid #e4d39c;background:rgba(5,24,15,.75);color:white;width:38px;height:38px;border-radius:50%;cursor:pointer;font-size:16px}
+    #pause.hidden{display:none}
+    .mobile{display:none;position:absolute;bottom:18px;left:18px;right:18px;pointer-events:auto}.dpad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:4px}.dpad button,.action button{width:48px;height:48px;border-radius:50%;border:2px solid #e8d99d;background:rgba(6,29,18,.8);color:white;font-size:18px}.action{position:absolute;right:0;bottom:0;display:flex;gap:8px}.action button{width:58px;height:58px}
+    @media(max-width:700px){.topbar{top:8px;left:2%;right:2%;grid-template-columns:1fr 82px 1fr;height:80px}.fighter-card{height:58px}.portrait{display:none}.namebox b{font-size:13px}.namebox small{font-size:8px}.meter{top:54px;height:9px}.round{height:58px}.timer{font-size:34px;line-height:32px}.score{font-size:11px}#controls{display:none}.mobile{display:block}.title-wrap{width:90%}.title-wrap h1{font-size:58px}.title-wrap p{font-size:14px}.buttons{flex-direction:column;width:220px}.button{height:48px}#start{padding:7%}#message{font-size:42px}}
+  </style>
+</head>
+<body>
+<div id="game">
+  <canvas id="canvas"></canvas><div class="grain"></div>
+  <div id="ui">
+    <div class="topbar">
+      <div><div class="fighter-card"><div class="portrait">☘</div><div class="namebox"><small>NOTRE DAME</small><b>THE IRISH</b></div></div><div class="meter left"><div class="health" id="pHealth"></div></div></div>
+      <div class="round"><span>ROUND</span><div class="timer" id="timer">60</div><div class="score" id="score">•</div></div>
+      <div><div class="fighter-card right"><div class="namebox"><small>THE CHALLENGER</small><b>THE TITAN</b></div><div class="portrait right">♜</div></div><div class="meter right"><div class="health" id="eHealth"></div></div></div>
+    </div>
+    <div id="message">FIGHT!</div>
+    <button id="pause">Ⅱ</button>
+    <div id="controls"><b>MOVE</b> A D &nbsp; <b>JUMP</b> W &nbsp; <b>ATTACK</b> J &nbsp; <b>KICK</b> K &nbsp; <b>BLOCK</b> S</div>
+    <div id="start"><div class="title-wrap"><div class="eyebrow">NOTRE DAME COMBAT CLUB</div><h1>Fighting <em>Irish Legends</em></h1><p>Step into the Fighting Irish arena. Trade blows, guard your ground, and become a legend beneath the golden dome.</p><div class="buttons"><button class="button" id="play">Enter the Arena</button><button class="button secondary" id="how">How to Play</button></div></div></div>
+    <div class="mobile"><div class="dpad"><button data-key="a">←</button><button data-key="w">↑</button><button data-key="d">→</button></div><div class="action"><button data-key="j">P</button><button data-key="k">K</button><button data-key="s">▰</button></div></div>
+  </div>
+</div>
+<script>
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+let W,H,ground,started=false,paused=false,last=0,roundTime=60,timerAcc=0,roundOver=false;
+const keys={};
+let p={x:260,y:0,vx:0,vy:0,w:82,h:150,hp:100,facing:1,action:'idle',actionT:0,attackCd:0,block:false,score:0},e={x:700,y:0,vx:0,vy:0,w:82,h:150,hp:100,facing:-1,action:'idle',actionT:0,attackCd:0,block:false,score:0};
+function resize(){const dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ground=H*.74;e.x=Math.min(e.x,W*.72)}addEventListener('resize',resize);resize();p.y=ground-p.h;e.y=ground-e.h;
+function reset(){p.hp=e.hp=100;p.x=W*.25;e.x=W*.72;p.y=ground-p.h;e.y=ground-e.h;p.vx=e.vx=p.vy=e.vy=0;roundTime=60;timerAcc=0;roundOver=false;paused=false;message('FIGHT!',1000)}
+function message(t,d=900){const m=document.getElementById('message');m.textContent=t;m.className='show';clearTimeout(m.hide);m.hide=setTimeout(()=>m.className='',d)}
+function rects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function attack(att,def,type){att.action=type==='kick'?'kick':'punch';att.actionT=.32;att.attackCd=.48;const reach=type==='kick'?115:95;const hitx=att.facing>0?att.x+att.w:att.x-reach;if(att.facing>0?(hitx+reach>def.x):(hitx<def.x+def.w)){if(Math.abs(att.y-def.y)<110){let dmg=type==='kick'?14:9;if(def.block&&((att.x<def.x&&def.facing<0)||(att.x>def.x&&def.facing>0)))dmg=2;def.hp=Math.max(0,def.hp-dmg);def.vx=att.facing*(type==='kick'?9:5);def.action='hit';def.actionT=.18;sparks(att.facing>0?def.x:def.x+def.w,def.y+70,type)}}}
+const sparksArr=[];function sparks(x,y,type){for(let i=0;i<10;i++)sparksArr.push({x,y,vx:(Math.random()*8-4),vy:(Math.random()*-7),life:1,c:type==='kick'?'#f6c84a':'#fff'})}
+function ai(dt){e.facing=p.x<e.x?-1:1;const dist=p.x-e.x;if(Math.abs(dist)>155) e.vx+=(Math.sign(dist)*3-e.vx)*.09;else if(Math.abs(dist)<75)e.vx-=Math.sign(dist)*1.5;else {e.vx*=.82;if(e.attackCd<=0&&Math.random()<.025)attack(e,p,Math.random()<.4?'kick':'punch')}if(p.action==='punch'||p.action==='kick')if(Math.random()<.025)e.block=true;if(p.action==='idle'&&Math.random()<.01)e.block=false;e.block=e.block&&Math.abs(dist)<150}
+function update(dt){if(!started||paused||roundOver)return;timerAcc+=dt;if(timerAcc>=1){timerAcc-=1;roundTime--;if(roundTime<=0)endRound(p.hp>=e.hp?'ROUND WINNER':'TIME!')}p.attackCd-=dt;e.attackCd-=dt;p.actionT-=dt;e.actionT-=dt;if(p.actionT<=0)p.action='idle';if(e.actionT<=0)e.action='idle';p.block=!!keys.s;ai(dt);
+ if(keys.a)p.vx-=.9;if(keys.d)p.vx+=.9;if(keys.w&&p.y>=ground-p.h-.5){p.vy=-13;keys.w=false}p.vx*=.82;p.vy+=.68;p.x+=p.vx;p.y+=p.vy;if(p.y>ground-p.h){p.y=ground-p.h;p.vy=0}p.x=Math.max(20,Math.min(W-p.w-20,p.x));
+ e.vx*=.82;e.vy+=.68;e.x+=e.vx;e.y+=e.vy;if(e.y>ground-e.h){e.y=ground-e.h;e.vy=0}e.x=Math.max(20,Math.min(W-e.w-20,e.x));if(p.x>e.x) p.facing=e.x-p.x<0?1:-1;else p.facing=p.x<e.x?1:-1;
+ if(p.hp<=0)endRound('THE TITAN WINS');if(e.hp<=0)endRound('IRISH LEGEND!');document.getElementById('pHealth').style.width=p.hp+'%';document.getElementById('eHealth').style.width=e.hp+'%';document.getElementById('timer').textContent=Math.max(0,roundTime);sparksArr.forEach(s=>{s.x+=s.vx;s.y+=s.vy;s.vy+=.25;s.life-=.04});for(let i=sparksArr.length-1;i>=0;i--)if(sparksArr[i].life<=0)sparksArr.splice(i,1)}
+function endRound(t){roundOver=true;message(t,1600);setTimeout(()=>reset(),1900)}
+function draw(){ctx.clearRect(0,0,W,H);const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#8fb4a1');sky.addColorStop(.55,'#c6c0a1');sky.addColorStop(.55,'#12351f');sky.addColorStop(1,'#07130d');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ // arena lights
+ ctx.fillStyle='rgba(255,244,190,.35)';ctx.beginPath();ctx.moveTo(W*.12,0);ctx.lineTo(W*.22,0);ctx.lineTo(W*.43,ground);ctx.lineTo(W*.31,ground);ctx.fill();ctx.beginPath();ctx.moveTo(W*.88,0);ctx.lineTo(W*.78,0);ctx.lineTo(W*.57,ground);ctx.lineTo(W*.69,ground);ctx.fill();
+ // stadium / dome
+ ctx.fillStyle='#b9b69c';ctx.beginPath();ctx.ellipse(W*.5,ground*.78,W*.36,H*.21,0,Math.PI,0);ctx.fill();ctx.fillStyle='#23452f';ctx.fillRect(W*.15,ground*.78,W*.7,ground*.22);ctx.fillStyle='#d5cba8';ctx.fillRect(W*.46,ground*.57,W*.08,ground*.23);ctx.fillStyle='#eadbaf';ctx.beginPath();ctx.moveTo(W*.5,ground*.48);ctx.lineTo(W*.44,ground*.57);ctx.lineTo(W*.56,ground*.57);ctx.fill();ctx.strokeStyle='#41644c';ctx.lineWidth=2;for(let i=0;i<12;i++){ctx.beginPath();ctx.moveTo(W*.16+i*W*.057,ground*.78);ctx.lineTo(W*.16+i*W*.057,ground);ctx.stroke()}for(let i=0;i<4;i++){ctx.fillStyle=i%2?'#0c3c20':'#1a6037';ctx.fillRect(W*.08+i*W*.025,ground*.9,W*.022,ground*.1)}
+ // crowd
+ ctx.fillStyle='#06170f';for(let i=0;i<Math.ceil(W/18);i++){let x=i*18+((i*7)%11),y=ground*.76+(i%3)*18;if(i%4===0)ctx.fillStyle='#d7cba6';else ctx.fillStyle='#07190e';ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill()} 
+ // floor
+ ctx.fillStyle='#0b2416';ctx.fillRect(0,ground,W,H-ground);ctx.fillStyle='#d1c590';ctx.fillRect(0,ground,W,5);ctx.fillStyle='rgba(255,255,255,.06)';for(let i=-H;i<W;i+=55){ctx.beginPath();ctx.moveTo(i,ground);ctx.lineTo(i+H, H);ctx.stroke()}
+ ctx.fillStyle='rgba(246,200,74,.18)';ctx.font='bold 28px Impact';ctx.textAlign='center';ctx.fillText('NOTRE DAME',W*.5,ground+38);
+ drawFighter(p,true);drawFighter(e,false);ctx.textAlign='left';sparksArr.forEach(s=>{ctx.globalAlpha=s.life;ctx.fillStyle=s.c;ctx.fillRect(s.x,s.y,4,4)});ctx.globalAlpha=1}
+function drawFighter(f,player){ctx.save();ctx.translate(f.x+f.w/2,f.y+f.h/2);ctx.scale(f.facing,1);ctx.translate(-f.w/2,-f.h/2);ctx.rotate(f.action==='hit'?.12:0);
+ // shadow
+ ctx.save();ctx.rotate(-.1);ctx.scale(f.facing,1);ctx.restore();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(f.w/2,f.h+8,45,9,0,0,7);ctx.fill();
+ // legs
+ ctx.fillStyle=player?'#ece0b2':'#242b27';ctx.fillRect(18,108,18,42);ctx.fillRect(47,108,18,42);ctx.fillStyle=player?'#087c3b':'#9b6f2a';ctx.fillRect(12,135,28,14);ctx.fillRect(43,135,28,14);
+ // body
+ ctx.fillStyle=player?'#087c3b':'#343e38';ctx.beginPath();ctx.moveTo(20,54);ctx.lineTo(63,54);ctx.lineTo(70,112);ctx.lineTo(10,112);ctx.closePath();ctx.fill();ctx.fillStyle=player?'#f1e5b6':'#c3ae82';ctx.fillRect(29,55,25,57);ctx.fillStyle=player?'#0c5930':'#211f1c';ctx.fillRect(11,88,58,12);
+ // head
+ ctx.fillStyle='#e0b27f';ctx.beginPath();ctx.arc(41,34,23,0,7);ctx.fill();ctx.fillStyle=player?'#d9c56f':'#5d4433';ctx.beginPath();ctx.arc(41,24,23,Math.PI,Math.PI*2);ctx.lineTo(64,36);ctx.lineTo(18,36);ctx.fill();ctx.fillStyle='#20201d';ctx.fillRect(48,31,5,3);
+ // arms
+ ctx.fillStyle='#e0b27f';let arm=0;if(f.action==='punch')arm=35;if(f.action==='kick')arm=10;ctx.save();ctx.translate(64,64);ctx.rotate(-.45);ctx.fillRect(0,0,arm?48:35,16);if(arm){ctx.fillStyle='#f0cf62';ctx.beginPath();ctx.arc(arm+10,8,13,0,7);ctx.fill()}ctx.restore();ctx.save();ctx.translate(18,64);ctx.rotate(.45);ctx.fillRect(-35,0,40,16);ctx.restore();
+ if(f.block){ctx.fillStyle='#c8d7be';ctx.globalAlpha=.35;ctx.beginPath();ctx.arc(48,75,42,0,7);ctx.fill();ctx.globalAlpha=1}
+ ctx.restore();}
+function loop(t){let dt=Math.min((t-last)/16.67,2)||1;last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(!e.repeat&&e.key.toLowerCase()==='j')attack(p,e,'punch');if(!e.repeat&&e.key.toLowerCase()==='k')attack(p,e,'kick')});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;if(k==='j')attack(p,e,'punch');if(k==='k')attack(p,e,'kick')});b.addEventListener('pointerup',()=>keys[k]=false);b.addEventListener('pointercancel',()=>keys[k]=false)});
+document.getElementById('play').onclick=()=>{document.getElementById('start').classList.add('hidden');started=true;reset()};document.getElementById('how').onclick=()=>alert('Move with A/D or the arrow buttons. Jump with W. Punch J, kick K, and block S. Deplete the Titan’s health before time runs out!');document.getElementById('pause').onclick=()=>{if(started){paused=!paused;document.getElementById('pause').textContent=paused?'▶':'Ⅱ'}};
+</script>
+</body>
+</html>
