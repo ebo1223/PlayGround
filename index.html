@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Battle of the Irish Kings</title>
+  <style>
+    :root { --ink:#20170f; --paper:#dcc69d; --gold:#c69b45; --red:#8b2e24; --green:#315c45; }
+    * { box-sizing:border-box; }
+    html,body { margin:0; width:100%; height:100%; overflow:hidden; }
+    body { font-family:Georgia,"Times New Roman",serif; color:var(--ink); background:#17241e; }
+    #game { position:relative; width:100%; height:100%; min-height:560px; overflow:hidden; }
+    canvas { position:absolute; inset:0; width:100%; height:100%; }
+    .frame { pointer-events:none; position:absolute; inset:12px; border:2px solid rgba(207,175,100,.8); box-shadow:inset 0 0 0 5px rgba(24,34,25,.65), inset 0 0 0 7px rgba(207,175,100,.28); z-index:5; }
+    .hud { position:absolute; z-index:10; top:28px; left:28px; right:28px; display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; }
+    .panel { background:rgba(223,205,164,.94); border:1px solid #6a5738; box-shadow:0 4px 14px rgba(0,0,0,.25); padding:10px 14px; min-width:190px; }
+    .panel.right { text-align:right; }
+    .label { font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:#745e3d; }
+    .king { font-size:20px; font-weight:bold; }
+    .bar { width:180px; height:10px; margin-top:7px; border:1px solid #55472f; background:#5b4b37; overflow:hidden; }
+    .bar i { display:block; height:100%; width:100%; background:linear-gradient(90deg,#b73929,#d66b45); transition:.25s; }
+    .center { position:absolute; z-index:10; bottom:28px; left:50%; transform:translateX(-50%); text-align:center; pointer-events:none; }
+    .turn { background:rgba(23,36,30,.92); color:#f1ddb2; border:1px solid #b79a5d; padding:8px 18px; min-width:280px; box-shadow:0 4px 12px rgba(0,0,0,.28); }
+    .turn strong { color:#dfbd73; }
+    #hint { margin-top:8px; color:#fff4d8; font-size:13px; text-shadow:0 2px 3px #000; }
+    #actions { position:absolute; z-index:12; right:28px; bottom:28px; display:flex; gap:8px; }
+    button { appearance:none; border:1px solid #a98a50; background:#e1c995; color:#2b2114; padding:9px 12px; font-family:inherit; font-weight:bold; cursor:pointer; box-shadow:0 3px 8px rgba(0,0,0,.22); }
+    button:hover { background:#ecdba9; transform:translateY(-1px); }
+    button:disabled { opacity:.45; cursor:not-allowed; transform:none; }
+    #overlay { position:absolute; z-index:20; inset:0; display:grid; place-items:center; background:rgba(18,27,21,.58); backdrop-filter:blur(3px); }
+    #overlay.hidden { display:none; }
+    .card { width:min(520px,calc(100% - 40px)); background:#dfc99b; border:2px solid #80643a; box-shadow:0 18px 50px rgba(0,0,0,.45), inset 0 0 0 5px #b99a5f; padding:34px 42px; text-align:center; }
+    .card .eyebrow { font-size:12px; letter-spacing:.28em; color:#7d5f34; text-transform:uppercase; }
+    .card h1 { margin:8px 0 12px; font-size:42px; line-height:1; }
+    .card p { line-height:1.55; margin:12px 0 22px; }
+    .card button { font-size:16px; padding:11px 22px; }
+    @media (max-width:700px) { .hud { top:18px; left:18px; right:18px; } .panel { min-width:145px; padding:8px 10px; } .bar { width:130px; } .center { bottom:18px; } #actions { right:18px; bottom:76px; } .king { font-size:16px; } }
+  </style>
+</head>
+<body>
+<div id="game">
+  <canvas id="canvas"></canvas>
+  <div class="frame"></div>
+  <div class="hud">
+    <div class="panel"><div class="label">Northern Realm</div><div class="king">King Aodh</div><div class="bar"><i id="health0"></i></div></div>
+    <div class="panel right"><div class="label">Southern Realm</div><div class="king">King Brian</div><div class="bar"><i id="health1"></i></div></div>
+  </div>
+  <div class="center"><div class="turn" id="turn"><strong>Aodh</strong> · Rally your troops</div><div id="hint">Select a unit, then choose a highlighted tile</div></div>
+  <div id="actions"><button id="endTurn">End turn</button></div>
+  <div id="overlay"><div class="card"><div class="eyebrow">A chronicle of the Emerald Isles</div><h1>Battle of the Irish Kings</h1><p>Lead King Aodh's northern host across the misted fields. Defeat King Brian and claim the high seat of Ireland.</p><button id="start">Raise the Banner</button></div></div>
+</div>
+<script>
+const canvas=document.getElementById('canvas'), ctx=canvas.getContext('2d');
+let W,H,ox,oy,hex=58,cols=9,rows=7,mode='move',selected=null,started=false,turn=0,winning=null;
+const kings=[{name:'Aodh',color:'#426e53',accent:'#9eb789',health:100},{name:'Brian',color:'#7b3c35',accent:'#c59467',health:100}];
+const units=[
+ {x:1,y:1,team:0,type:'Warrior',hp:3,acted:false},{x:2,y:3,team:0,type:'Axeman',hp:3,acted:false},{x:0,y:5,team:0,type:'Spear',hp:2,acted:false},
+ {x:7,y:1,team:1,type:'Spear',hp:2,acted:false},{x:6,y:3,team:1,type:'Axeman',hp:3,acted:false},{x:8,y:5,team:1,type:'Warrior',hp:3,acted:false}
+];
+function resize(){ const dpr=Math.min(devicePixelRatio||1,2); W=canvas.clientWidth; H=canvas.clientHeight; canvas.width=W*dpr; canvas.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); hex=Math.min(58,(W-140)/(cols*1.5), (H-150)/(rows*1.75)); ox=(W-(cols*1.5*hex+hex*.5))/2; oy=(H-(rows*1.75*hex+hex*.25))/2; draw(); }
+function pt(x,y){ return {x:ox+hex*.9+x*hex*1.5,y:oy+hex+y*1.75*hex+(x%2?0.875*hex:0)} }
+function hpAt(x,y){ return units.find(u=>u.x===x&&u.y===y); }
+function dist(a,b){ return Math.abs(a.x-b.x)+Math.abs(a.y-b.y); }
+function neighbors(x,y){ let r=[]; for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++){if(dx||dy){let nx=x+dx,ny=y+dy;if(nx>=0&&nx<cols&&ny>=0&&ny<rows&&!hpAt(nx,ny))r.push({x:nx,y:ny});}}return r; }
+function poly(c,r){ctx.beginPath();for(let i=0;i<6;i++){let a=Math.PI/180*(60*i-30),x=c.x+r*Math.cos(a),y=c.y+r*Math.sin(a);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath();}
+function draw(){ if(!W)return; ctx.clearRect(0,0,W,H);
+ let g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#607358');g.addColorStop(.5,'#759061');g.addColorStop(1,'#4e6948');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.globalAlpha=.09;ctx.fillStyle='#f1e6ba';for(let i=0;i<16;i++){ctx.beginPath();ctx.ellipse((i*173)%W,(i*97)%H,130,32,(i%3)*.4,0,7);ctx.fill()}ctx.globalAlpha=1;
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){let c=pt(x,y),tone=(x+y)%2?'#89a172':'#82996c';ctx.fillStyle=tone;poly(c,hex*.88);ctx.fill();ctx.strokeStyle='rgba(224,209,158,.38)';ctx.lineWidth=1;ctx.stroke();
+  if((x===1&&y===4)||(x===7&&y===4)||(x===4&&y===1)||(x===4&&y===6)){ctx.fillStyle='rgba(75,68,39,.25)';ctx.beginPath();ctx.arc(c.x,c.y,hex*.18,0,7);ctx.fill();ctx.fillStyle='#b09b62';for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(c.x+(i-1)*hex*.12,c.y+hex*.12,hex*.08,0,7);ctx.fill()}}
+ }
+ if(selected){let u=selected,pc=pt(u.x,u.y);ctx.strokeStyle='#f4df9b';ctx.lineWidth=4;poly(pc,hex*.9);ctx.stroke();let opts=(mode==='move'?neighbors(u.x,u.y):units.filter(v=>v.team!==u.team&&dist(u,v)<=1));for(let o of opts){let c=pt(o.x,o.y);ctx.fillStyle=mode==='move'?'rgba(238,215,137,.28)':'rgba(175,54,40,.45)';poly(c,hex*.82);ctx.fill();ctx.strokeStyle=mode==='move'?'#dfc874':'#b84e3f';ctx.lineWidth=3;ctx.stroke();}}
+ for(let u of units){let c=pt(u.x,u.y);ctx.save();ctx.translate(c.x,c.y);ctx.fillStyle='rgba(28,38,28,.28)';ctx.beginPath();ctx.ellipse(2,hex*.48,hex*.52,hex*.18,0,0,7);ctx.fill();ctx.fillStyle=kings[u.team].accent;ctx.beginPath();ctx.arc(0,0,hex*.48,0,7);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=kings[u.team].color;ctx.stroke();ctx.fillStyle=kings[u.team].color;ctx.beginPath();ctx.moveTo(-hex*.25,hex*.2);ctx.lineTo(hex*.25,hex*.2);ctx.lineTo(hex*.38,-hex*.18);ctx.lineTo(0,-hex*.35);ctx.lineTo(-hex*.38,-hex*.18);ctx.closePath();ctx.fill();ctx.fillStyle='#f3dfb2';ctx.font=`bold ${Math.round(hex*.42)}px Georgia`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(u.type[0],0,-hex*.02);ctx.fillStyle='#f3dfb2';ctx.fillRect(-hex*.34,hex*.42,hex*.68,5);ctx.fillStyle='#bd3c30';ctx.fillRect(-hex*.34,hex*.42,hex*.68*(u.hp/3),5);ctx.restore();}
+}
+function updateUI(){for(let i=0;i<2;i++)document.getElementById('health'+i).style.width=kings[i].health+'%';document.getElementById('turn').innerHTML=`<strong>${kings[turn].name}</strong> · ${turn?'Hold the south':'Rally the north'}`;}
+canvas.addEventListener('pointerdown',e=>{if(!started||winning)return;const r=canvas.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let target=null;for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){let c=pt(x,y);if(Math.hypot(mx-c.x,my-c.y)<hex*.82){target={x,y};break}}if(!target)return;
+ let u=hpAt(target.x,target.y);
+ if(selected){if(u&&u.team!==turn&&mode==='attack'&&dist(selected,u)<=1){u.hp--;if(u.hp<=0){units.splice(units.indexOf(u),1)}selected.acted=true;selected=null;mode='move';updateKings();draw();return}if(u&&u.team===turn&&!u.acted){selected=u;mode='move';draw();return}}
+ if(!selected&&u&&u.team===turn&&!u.acted){selected=u;mode='move';document.getElementById('hint').textContent='Choose a tile to move';draw();return}
+ if(selected&&mode==='move'&&!u&&neighbors(selected.x,selected.y).some(n=>n.x===target.x&&n.y===target.y)){selected.x=target.x;selected.y=target.y;mode='attack';document.getElementById('hint').textContent='Choose an adjacent enemy to strike';draw();return}
+ if(selected&&mode==='attack'&&!u){selected.acted=true;selected=null;mode='move';document.getElementById('hint').textContent='Unit committed';draw();}
+});
+function updateKings(){for(let i=0;i<2;i++){let teamUnits=units.filter(u=>u.team===i);kings[i].health=Math.round(teamUnits.length/3*100);if(teamUnits.length===0)end(i===0?1:0)}updateUI();}
+function end(winner){winning=winner;const card=document.querySelector('.card');card.innerHTML=`<div class="eyebrow">The high seat is claimed</div><h1>${kings[winner].name} Triumphs</h1><p>The realm remembers this battle. The banners fly once more.</p><button id="again">Fight Again</button>`;document.getElementById('overlay').classList.remove('hidden');document.getElementById('again').onclick=()=>location.reload();}
+document.getElementById('start').onclick=()=>{started=true;document.getElementById('overlay').classList.add('hidden');updateUI();draw();};
+document.getElementById('endTurn').onclick=()=>{if(!started||winning)return;selected=null;mode='move';turn=turn?0:1;for(let u of units)if(u.team===turn)u.acted=false;document.getElementById('hint').textContent=turn?'King Brian awaits your command':'The northern host advances';updateUI();draw();};
+window.addEventListener('resize',resize);resize();
+</script>
+</body>
+</html>
