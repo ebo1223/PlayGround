@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>The Last Irish Champion</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07110d;color:#f2eddb;font-family:Georgia,'Times New Roman',serif}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:20px;left:50%;transform:translateX(-50%);display:flex;gap:22px;align-items:center;text-align:center;text-shadow:0 2px 10px #000}
+.title{font-size:15px;letter-spacing:5px;text-transform:uppercase;color:#d4c8a5}.title b{display:block;font-size:10px;margin-top:4px;color:#788c78;letter-spacing:3px}
+.stat{width:220px}.label{font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-bottom:6px;color:#ddd5bd}.bar{height:10px;border:1px solid rgba(220,210,177,.55);background:rgba(0,0,0,.6);padding:2px}.fill{height:100%;width:100%;background:linear-gradient(90deg,#9a4d3c,#d09b65);transition:width .12s}.enemy .fill{background:linear-gradient(90deg,#5d1d1d,#c66f4d)}
+#round{position:absolute;top:84px;left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:4px;text-transform:uppercase;color:#d5c79f;text-shadow:0 2px 8px #000}
+#action{position:absolute;left:50%;bottom:42px;transform:translateX(-50%);font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#cfc29e;text-shadow:0 2px 8px #000}
+#panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(12,31,22,.2),rgba(3,8,6,.82));pointer-events:auto}#panel.hidden{display:none}.card{width:min(560px,calc(100% - 40px));text-align:center;padding:38px 28px 32px;border:1px solid rgba(220,206,163,.28);background:rgba(8,19,13,.88);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.kicker{font-size:11px;letter-spacing:6px;text-transform:uppercase;color:#9aaa91}.card h1{margin:10px 0 8px;font-size:clamp(42px,7vw,68px);font-weight:normal;line-height:.92;letter-spacing:-2px}.card p{max-width:420px;margin:18px auto 24px;color:#bbb9a7;font-size:15px;line-height:1.6}button{pointer-events:auto;border:1px solid #a69d78;background:#d2c7a2;color:#172119;font-family:Georgia,serif;text-transform:uppercase;letter-spacing:3px;font-size:11px;padding:13px 22px;cursor:pointer}button:hover{background:#eee3b9}
+.controls{display:flex;justify-content:center;gap:28px;margin-top:20px;color:#8e9a86;font-size:11px}.controls span{color:#d9d2ba}
+#toast{position:absolute;top:130px;left:50%;transform:translateX(-50%) scale(.9);font-size:24px;opacity:0;text-align:center;text-transform:uppercase;letter-spacing:5px;text-shadow:0 3px 14px #000;transition:.25s}#toast.show{opacity:1;transform:translateX(-50%) scale(1)}
+@media(max-width:700px){.top{top:12px;gap:8px;width:96%}.stat{width:32%}.title{font-size:10px;letter-spacing:2px}.title b{display:none}.label{font-size:8px}.controls{display:none}#action{bottom:16px;font-size:9px}.card h1{font-size:44px}}
+</style></head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><div class="top"><div class="stat"><div class="label">Seamus — You</div><div class="bar"><div id="ph" class="fill"></div></div></div><div class="title">The Last Irish Champion<b>IRISH BOXING CLUB · 1921</b></div><div class="stat enemy"><div class="label" id="ename">Silas Crane</div><div class="bar"><div id="eh" class="fill"></div></div></div></div><div id="round">Round 1 · 3:00</div><div id="toast"></div><div id="action">A / D move · J jab · K hook · L dodge</div></div>
+<div id="panel"><div class="card"><div class="kicker">An evening at the docks</div><h1 id="ptitle">The Last Irish<br>Champion</h1><p id="ptext">Keep your guard high. Three rounds stand between Seamus and the crown.</p><button id="start">Enter the ring</button><div class="controls"><div><span>A D</span><br>FOOTWORK</div><div><span>J</span><br>JAB</div><div><span>K</span><br>HOOK</div><div><span>L</span><br>DODGE</div></div></div></div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');let W,H,D=2;
+function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(D,0,0,D,0,0)}addEventListener('resize',resize);resize();
+const names=['Silas Crane','Ned “The Knife”','Red O’Malley','Madison Black'];
+let state='menu',round=1,time=180,pTime=0,eTime=0,keys={},p={x:-.18,hp:100,guard:true,act:'idle',cool:0,hurt:0,dodge:0},e={x:.18,hp:100,act:'idle',cool:0,hurt:0,dodge:0},last=0;
+const ph=document.getElementById('ph'),eh=document.getElementById('eh'),panel=document.getElementById('panel'),ptitle=document.getElementById('ptitle'),ptext=document.getElementById('ptext'),start=document.getElementById('start'),roundEl=document.getElementById('round'),toast=document.getElementById('toast'),ename=document.getElementById('ename');
+function showToast(s){toast.textContent=s;toast.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>toast.classList.remove('show'),900)}
+function begin(){round=1;time=180;p.hp=100;e.hp=100;p.x=-.18;e.x=.18;p.act=e.act='idle';p.cool=e.cool=0;ename.textContent=names[0];state='fight';panel.classList.add('hidden');showToast('Round 1');}
+start.onclick=()=>begin();addEventListener('keydown',e=>{keys[e.key.toLower?e.key.toLowerCase():e.key]=true;if(['j','k','l'].includes(e.key.toLowerCase()))e.prevent;e.preventDefault&&e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLower?e.key.toLowerCase():e.key]=false);
+function attack(type){if(p.cool>0||state!='fight')return;p.act=type;p.cool=type=='jab'?24:type=='hook'?42:32;pTime=0;if(type=='dodge'){p.dodge=35;return}setTimeout(()=>{let dist=Math.abs(p.x-e.x);if(dist<.29&&e.dodge<=0&&!e.hurt){let dmg=type=='jab'?7+Math.random()*4:12+Math.random()*7;if(e.guard)dmg*=.55;e.hp-=dmg;e.hurt=12;e.act='hurt';pTime=18;showToast(type=='jab'?'Clean jab':'Heavy hook')}else if(dist<.29&&e.dodge>0)showToast('Slipped')} ,100)}
+function enemyAI(dt){if(e.cool>0)return;e.cool=55+Math.random()*75;let dist=p.x-e.x;if(Math.abs(dist)>.16)e.x-=Math.sign(dist)*(.025+Math.random*.025);else{if(Math.random()<.2){e.dodge=30;showToast('Guard your head')}else setTimeout(()=>{if(state!='fight'||p.dodge>0)return;let dist2=Math.abs(p.x-e.x);if(dist2<.31){let dmg=6+Math.random()*7-(p.guard?2:0);p.hp-=Math.max(2,dmg);p.hurt=12;p.act='hurt';showToast(dmg>9?'Counter!':'Hit')}},180)}}
+function update(dt){if(state!='fight')return;time-=dt;e.cool-=dt;p.cool-=dt;p.hurt-=dt;e.hurt-=dt;p.dodge-=dt;e.dodge-=dt;p.guard=keys['a']||keys['d']?false:true;if(keys['a'])p.x-=dt*.00023;if(keys['d'])p.x+=dt*.00023;p.x=Math.max(-.43,Math.min(.02,p.x));if(keys['j'])attack('jab');if(keys['k'])attack('hook');if(keys['l'])attack('dodge');pTime+=dt;eTime+=dt;if(pTime>360)p.act='idle';if(eTime>360)e.act='idle';enemyAI(dt);if(time<=0){time=180;if(p.hp>=e.hp){round++;p.hp=Math.min(100,p.hp+18);e.hp=100;p.x=-.18;e.x=.18;showToast(round>4?'Champion':'Round '+round);ename.textContent=names[Math.min(round-1,3)];if(round>4)finish(true)}else{e.hp=Math.min(100,e.hp+12);round++;p.hp=Math.max(p.hp,55);p.x=-.18;e.x=.18;showToast('Round '+round)}}if(p.hp<=0)finish(false);if(e.hp<=0){round++;p.hp=Math.min(100,p.hp+20);e.hp=100;p.x=-.18;e.x=.18;if(round>4)finish(true);else{time=180;ename.textContent=names[Math.min(round-1,3)];showToast('Round '+round)}}ph.style.width=Math.max(0,p.hp)+'%';eh.style.width=Math.max(0,e.hp)+'%';roundEl.textContent='Round '+round+' · '+Math.ceil(time/60)+':'+String(Math.ceil(time%60)).padStart(2,'0')}
+function finish(win){state='over';panel.classList.remove('hidden');ptitle.innerHTML=win?'Champion<br>of Dublin':'The Bell<br>Has Rung';ptext.textContent=win?'Seamus left the dockside ring with the emerald belt and the city’s heart.':'Every champion falls. Return to the ropes and fight for the name.';start.textContent=win?'Fight again':'Try again'}
+function boxer(x,y,scale,side,fig){let timeNow=performance.now()/1000;ctx.save();ctx.translate(x,y);ctx.scale(side*scale,scale);let bob=Math.sin(timeNow*3+(side>0?1:0))*3;ctx.translate(0,bob);ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,95,52,12,0,0,Math.PI*2);ctx.fill();
+// back leg and shorts
+ctx.fillStyle=fig?'#d5cbbb':'#24362d';ctx.beginPath();ctx.moveTo(-22,50);ctx.lineTo(22,50);ctx.lineTo(16,82);ctx.lineTo(-16,82);ctx.closePath();ctx.fill();ctx.fillStyle='#181b18';ctx.fillRect(-19,78,15,42);ctx.fillRect(7,78,15,42);ctx.fillStyle='#b9a98c';ctx.fillRect(-22,117,17,7);ctx.fillRect(6,117,17,7);
+// torso
+ctx.fillStyle=fig?'#b5795c':'#c48b70';ctx.beginPath();ctx.moveTo(-30,5);ctx.quadraticCurveTo(-35,43,-20,55);ctx.lineTo(20,55);ctx.quadraticCurveTo(35,43,30,5);ctx.closePath();ctx.fill();ctx.fillStyle=fig?'#6b2924':'#2d5141';ctx.globalAlpha=.65;ctx.fillRect(-31,10,62,8);ctx.globalAlpha=1;
+// head
+ctx.fillStyle=fig?'#b86f50':'#d29a74';ctx.beginPath();ctx.arc(0,-20,21,0,Math.PI*2);ctx.fill();ctx.fillStyle=fig?'#24201c':'#8c2d20';ctx.beginPath();ctx.arc(0,-26,21,Math.PI,Math.PI*2);ctx.lineTo(20,-17);ctx.lineTo(-20,-17);ctx.fill();if(!side&&fig){ctx.fillStyle='#d9bd73';ctx.fillRect(-24,-25,48,5)}
+// arms
+let act=fig?e.act:p.act;let guard=act=='idle'||act=='hurt';if(act=='jab'){ctx.save();ctx.translate(18,10);ctx.rotate(-.1);ctx.fillStyle='#c48b70';ctx.fillRect(5,-8,55,12);ctx.fillStyle='#7f3a2d';ctx.beginPath();ctx.arc(62,-2,10,0,7);ctx.fill();ctx.restore()}else if(act=='hook'){ctx.save();ctx.translate(18,10);ctx.rotate(-.8);ctx.fillStyle='#c48b70';ctx.fillRect(5,-8,44,12);ctx.fillStyle='#7f3a2d';ctx.beginPath();ctx.arc(52,-2,11,0,7);ctx.fill();ctx.restore()}else{ctx.strokeStyle='#c48b70';ctx.lineWidth=13;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-27,8);ctx.quadraticCurveTo(-35,27,-15,30);ctx.moveTo(27,8);ctx.quadraticCurveTo(35,27,15,30);ctx.stroke();ctx.fillStyle=fig?'#343838':'#7f3a2d';ctx.beginPath();ctx.arc(-15,30,12,0,7);ctx.arc(15,30,12,0,7);ctx.fill()}
+ctx.restore()}
+function draw(){let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#26352c');g.addColorStop(.55,'#18251e');g.addColorStop(1,'#080e0b');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+// fog / back wall
+ctx.fillStyle='rgba(174,190,169,.08)';ctx.fillRect(0,H*.18,W,H*.08);ctx.fillStyle='#101916';ctx.fillRect(0,H*.4,W,H*.6);
+// crowd silhouettes
+ctx.fillStyle='#0b100d';for(let i=0;i<30;i++){let x=(i*137)%W,y=H*.58+((i*61)%80);ctx.beginPath();ctx.arc(x,y,12+(i%3)*3,0,7);ctx.fill();ctx.fillRect(x-8,y+8,16,28)}
+// ring posts and ropes
+let ringY=H*.63,base=Math.min(W*.38,H*.55);ctx.strokeStyle='#d8cfad';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(W*.14,ringY);ctx.lineTo(W*.86,ringY);ctx.moveTo(W*.14,ringY+38);ctx.lineTo(W*.86,ringY+38);ctx.moveTo(W*.14,ringY+76);ctx.lineTo(W*.86,ringY+76);ctx.stroke();ctx.strokeStyle='#5a1f1d';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(W*.14,ringY);ctx.lineTo(W*.14,H*.94);ctx.moveTo(W*.86,ringY);ctx.lineTo(W*.86,H*.94);ctx.stroke();ctx.fillStyle='#3b1a16';ctx.fillRect(W*.12,H*.58,18,H*.38);ctx.fillRect(W*.86,H*.58,18,H*.38);ctx.fillStyle='#bfae7c';ctx.fillRect(W*.12,H*.58,18,12);ctx.fillRect(W*.86,H*.58,18,12);
+// canvas
+ctx.fillStyle='#7d806d';ctx.fillRect(W*.16,ringY+95,W*.68,H*.22);ctx.strokeStyle='rgba(32,43,35,.35)';ctx.lineWidth=1;for(let i=0;i<12;i++){let x=W*.16+i*W*.68/11;ctx.beginPath();ctx.moveTo(x,ringY+95);ctx.lineTo(x,H*.94);ctx.stroke()}for(let i=0;i<5;i++){let y=ringY+95+i*35;ctx.beginPath();ctx.moveTo(W*.16,y);ctx.lineTo(W*.84,y);ctx.stroke()}ctx.fillStyle='rgba(20,38,29,.28)';ctx.font='28px Georgia';ctx.textAlign='center';ctx.fillText('18',W*.5,H*.88);
+// shadows and boxers
+let py=H*.76+p.y,px=W*.5+p.x*W;let ex=W*.5+e.x*W,ey=H*.76;e.hurt>0&&Math.random()<.15;(boxer(px,py,Math.min(W,H)/430,-1,false));boxer(ex,ey,Math.min(W,H)/430,1,true);
+requestAnimationFrame(loop)}
+let prev=performance.now();function loop(now){let dt=Math.min(34,now-prev);prev=now;update(dt);draw()}loop(prev);
+// mobile taps: left/right/jab/hook/dodge zones
+cv.addEventListener('pointerdown',ev=>{if(state!='fight')return;let y=ev.clientY/H,x=ev.clientX/W;if(y>.78){if(x<.25)p.x-=.035;else if(x>.75)p.x+=.035}else{if(x<.33)attack('jab');else if(x<.66)attack('hook');else attack('dodge')}});
+</script>
+</body></html>
