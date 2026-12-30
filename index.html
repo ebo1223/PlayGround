@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Celtic Guardian</title>
+  <style>
+    :root { --gold:#dcae62; --ink:#07140f; --cream:#eadcbd; }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#07140f; }
+    body { font-family:Georgia,"Times New Roman",serif; color:var(--cream); }
+    canvas { display:block; width:100vw; height:100vh; }
+    #hud { position:fixed; inset:0; pointer-events:none; padding:24px 30px; }
+    .top { display:flex; justify-content:space-between; align-items:flex-start; }
+    .brand { text-transform:uppercase; letter-spacing:.24em; font-size:12px; color:#b9c6a7; }
+    .brand b { display:block; margin-top:4px; font-size:22px; letter-spacing:.1em; color:var(--cream); }
+    .barbox { width:min(280px,32vw); }
+    .label { display:flex; justify-content:space-between; margin-bottom:6px; font:700 11px Arial,sans-serif; letter-spacing:.14em; text-transform:uppercase; }
+    .bar { height:12px; border:1px solid rgba(234,220,189,.55); padding:2px; background:rgba(2,10,7,.65); }
+    .fill { height:100%; background:linear-gradient(90deg,#9a4b35,#cf7b53); transition:width .15s; }
+    #runeFill { background:linear-gradient(90deg,#668799,#b8d5bb); }
+    #panel { position:fixed; inset:0; display:grid; place-items:center; background:radial-gradient(circle at 50% 50%,rgba(24,58,43,.35),rgba(3,10,7,.86)); }
+    #panel.hidden { display:none; }
+    .card { width:min(620px,calc(100vw - 40px)); text-align:center; border:1px solid rgba(220,174,98,.45); padding:44px 48px 38px; background:rgba(5,18,12,.88); box-shadow:0 20px 80px #000; position:relative; }
+    .card:before,.card:after { content:"✦"; position:absolute; top:17px; color:var(--gold); }
+    .card:before { left:22px; } .card:after { right:22px; }
+    .eyebrow { color:var(--gold); text-transform:uppercase; letter-spacing:.38em; font:700 11px Arial,sans-serif; }
+    h1 { margin:12px 0 8px; font-size:clamp(42px,7vw,78px); line-height:.92; text-transform:uppercase; letter-spacing:.03em; font-weight:400; }
+    h1 em { display:block; color:var(--gold); font-size:.55em; font-style:italic; letter-spacing:.12em; }
+    .lede { max-width:430px; margin:20px auto 28px; color:#c3cbb8; line-height:1.6; font-size:15px; }
+    button { pointer-events:auto; border:1px solid var(--gold); background:transparent; color:var(--cream); min-width:190px; padding:14px 24px; text-transform:uppercase; letter-spacing:.22em; font:700 12px Arial,sans-serif; cursor:pointer; transition:.18s; }
+    button:hover { background:var(--gold); color:#09140f; }
+    .keys { display:flex; justify-content:center; gap:22px; margin-top:24px; color:#97a492; font:700 10px Arial,sans-serif; text-transform:uppercase; letter-spacing:.12em; }
+    kbd { display:inline-grid; place-items:center; min-width:25px; height:25px; margin-right:5px; border:1px solid #71806d; color:#dde4d1; font-size:11px; }
+    #message { position:fixed; left:50%; bottom:42px; transform:translateX(-50%); text-align:center; text-transform:uppercase; letter-spacing:.25em; font:700 12px Arial,sans-serif; color:#c8d1bd; text-shadow:0 2px 8px #000; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div class="top">
+      <div class="brand">Highland of Tir Na Nóg<b>The Celtic Guardian</b></div>
+      <div class="barbox">
+        <div class="label"><span>Life</span><span id="lifeText">100</span></div><div class="bar"><div class="fill" id="lifeFill"></div></div>
+        <div class="label" style="margin-top:9px"><span>Ancient Runes</span><span id="runeText">0</span></div><div class="bar"><div class="fill" id="runeFill"></div></div>
+      </div>
+    </div>
+  </div>
+  <div id="panel">
+    <div class="card">
+      <div class="eyebrow" id="eyebrow">A tale of blood & mist</div>
+      <h1 id="title">The Celtic<em>Guardian</em></h1>
+      <p class="lede" id="lede">The shadow hosts have crossed the old border. Take up your blade, protect the sacred grove, and awaken the runes of the earth.</p>
+      <button id="start">Begin the Watch</button>
+      <div class="keys"><span><kbd>A</kbd><kbd>D</kbd> Move</span><span><kbd>J</kbd> Strike</span><span><kbd>K</kbd> Rune</span></div>
+    </div>
+  </div>
+  <div id="message"></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,ground,scale,time=0,last=0,running=false,started=false,shake=0;
+const panel=document.getElementById('panel'),title=document.getElementById('title'),eyebrow=document.getElementById('eyebrow'),lede=document.getElementById('lede'),startBtn=document.getElementById('start'),message=document.getElementById('message');
+const keys={};
+let p,enemies=[],particles=[],runes=[],wave=1,gameEnd=false;
+function resize(){ const d=Math.min(devicePixelRatio||1,2); W=innerWidth;H=innerHeight;canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0);ground=H*.74; }
+addEventListener('resize',resize);resize();
+function reset(){ p={x:W*.28,y:ground,vx:0,vy:0,hp:100,runes:0,face:1,attack:0,runeCd:0,inv:0,step:0}; enemies=[]; particles=[]; runes=[]; wave=1; gameEnd=false; spawnWave(); updateHud(); }
+function spawnWave(){ enemies=[]; const n=3+wave*2; for(let i=0;i<n;i++){ const side=i%2?1:-1; enemies.push({x:W*.8+side*(i*.45*130)%Math.max(250,W*.28),y:ground,vx:0,hp:28+wave*8,face:-1,attack:0,hurt:0,kind:i===n-1&&wave===3?'wraith':'raider',step:i}); } message.textContent='Wave '+wave+' — Hold the Grove'; setTimeout(()=>{if(running)message.textContent='';},2200); }
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['j','k','a','d','w',' '].includes(e.key.toLowerCase()))e.preventDefault();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+startBtn.onclick=()=>{ started=true; running=true; panel.classList.add('hidden'); reset(); };
+function attack(){ if(p.attack<=0){p.attack=.38; shake=2; for(const e of enemies){ if(Math.abs(e.x-p.x)<92&&Math.sign(e.x-p.x||1)===p.face){ e.hp-=22;p.runes=Math.min(100,p.runes+5); burst(e.x,e.y-55,'#cbd9b3',8); } } } }
+function runeAttack(){ if(p.runeCd<=0&&p.runes>=25){p.runes-=25;p.runeCd=1.2;burst(p.x,p.y-75,'#95c6b7',26);shake=8; for(const e of enemies) if(Math.abs(e.x-p.x)<270){e.hp-=35;burst(e.x,e.y-55,'#b4d7c2',12);} } }
+function burst(x,y,c,n){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random-.5)*180,vy:(Math.random-.5)*180,life:.5+Math.random*.5,c});}
+function update(dt){ time+=dt;if(!running)return; p.attack=Math.max(0,p.attack-dt);p.runeCd=Math.max(0,p.runeCd-dt);p.inv=Math.max(0,p.inv-dt);let move=(keys.d?1:0)-(keys.a?1:0);p.vx=move*210;if(move)p.face=move;p.x+=p.vx*dt;p.step+=Math.abs(p.vx)*dt*.025;if(keys.w&&p.y>=ground-1)p.vy=-520;if(keys[' ']&&p.y>=ground-1)p.vy=-520;if(p.y<ground||p.vy<0)p.vy+=1050*dt;p.y=Math.min(ground,p.y+p.vy*dt);if(p.x<35)p.x=35;if(p.x>W-35)p.x=W-35;if(keys.j)attack();if(keys.k)runeAttack();for(const e of enemies){e.attack=Math.max(0,e.attack-dt);e.hurt=Math.max(0,e.hurt-dt);const dx=p.x-e.x,dist=Math.abs(dx);e.face=dx>0?1:-1;if(dist>58){e.x+=e.face*Math.min(72+wave*7,dist)*dt}else if(e.attack<=0){e.attack=1.1;if(p.inv<=0){p.hp-=12;p.inv=.7;shake=7;burst(p.x,p.y-60,'#9d4c3c',10);}}}for(const e of enemies)e.x=Math.max(25,Math.min(W-25,e.x));for(let i=enemies.length-1;i>=0;i--)if(enemies[i].hp<=0){const e=enemies[i]; burst(e.x,e.y-45,'#7d9a79',18);p.runes=Math.min(100,p.runes+12);enemies.splice(i,1);}for(let i=particles.length-1;i>=0;i--){const q=particles[i];q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=220*dt;if(q.life<=0)particles.splice(i,1);}if(p.hp<=0)end(false);else if(enemies.length===0){if(wave<3){wave++;spawnWave();}else end(true);}updateHud(); }
+function updateHud(){ document.getElementById('lifeFill').style.width=p.hp+'%';document.getElementById('lifeText').textContent=Math.ceil(p.hp);document.getElementById('runeFill').style.width=p.runes+'%';document.getElementById('runeText').textContent=Math.floor(p.runes); }
+function end(win){running=false;gameEnd=true;panel.classList.remove('hidden');eyebrow.textContent=win?'The grove remembers':'The mist claims all';title.innerHTML=win?'Victory<em>Guardian</em>':'The Last<em>Stand</em>';lede.textContent=win?'The ancient runes blaze once more. Dawn breaks across Tir Na Nóg, and the shadow hosts retreat beyond the veil.':'The barrier is broken, but a guardian never falls alone. Rise, take up the blade, and guard the grove again.';startBtn.textContent='Fight Again';}
+function draw(){ctx.save();if(shake>0){ctx.translate((Math.random-.5)*shake,(Math.random-.5)*shake);shake*=.88;}drawWorld();drawRunes();drawGuardian(p,true);for(const e of enemies)drawEnemy(e);for(const q of particles){ctx.globalAlpha=Math.max(0,q.life*1.8);ctx.fillStyle=q.c;ctx.beginPath();ctx.arc(q.x,q.y,2+q.life*3,0,7);ctx.fill();}ctx.restore();}
+function drawWorld(){const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#8b9a88');sky.addColorStop(.55,'#6f846f');sky.addColorStop(1,'#31483b');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);ctx.fillStyle='rgba(225,218,173,.18)';ctx.beginPath();ctx.arc(W*.72,H*.16,58,0,7);ctx.fill();drawHills(H*.56,'#526b5a');drawHills(H*.62,'#395747');ctx.fillStyle='#17291f';for(let i=-1;i<W;i+=110){ctx.beginPath();ctx.moveTo(i,H*.69);ctx.lineTo(i+55,H*.38-Math.sin(i)*18);ctx.lineTo(i+110,H*.69);ctx.fill();}ctx.fillStyle='#283f31';ctx.fillRect(0,ground,W,H-ground);ctx.fillStyle='#1d3025';for(let i=0;i<W;i+=18){ctx.fillRect(i,ground+((i*7)%35),10,2);}ctx.globalAlpha=.12;ctx.fillStyle='#b9c79e';for(let i=0;i<35;i++){let x=(i*137+time*3)%W,y=H*.25+(i*67)%H*.4;ctx.beginPath();ctx.arc(x,y,1.2,0,7);ctx.fill();}ctx.globalAlpha=1;}
+function drawHills(y,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W;x+=80){ctx.lineTo(x,y-Math.sin(x*.008)*38-Math.cos(x*.021)*20);}ctx.lineTo(W,H);ctx.fill();}
+function drawRunes(){ctx.save();ctx.strokeStyle='rgba(190,214,177,.18)';ctx.lineWidth=2;for(let i=0;i<5;i++){let x=W*(.16+i*.18),y=ground-15+Math.sin(time+i)*4;ctx.beginPath();ctx.ellipse(x,y,18,42,0,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(x-12,y+8);ctx.lineTo(x+10,y-10);ctx.moveTo(x,y-25);ctx.lineTo(x,y+22);ctx.stroke();}ctx.restore();}
+function drawGuardian(q,hero){ctx.save();ctx.translate(q.x,q.y);if(q.inv&&hero&&Math.floor(time*12)%2===0)ctx.globalAlpha=.35;ctx.scale(q.face,1);ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(0,2,38,8,0,0,7);ctx.fill();let walk=p.step%1>.5?4:0;if(!hero)walk=q.step%1>.5?3:0;ctx.rotate(hero&&q.attack>0?.45:0);ctx.fillStyle='#33483a';ctx.beginPath();ctx.moveTo(-20,-48);ctx.lineTo(-28,-13);ctx.lineTo(-8,-13);ctx.lineTo(-4,-48);ctx.fill();ctx.beginPath();ctx.moveTo(5,-48);ctx.lineTo(12,-13);ctx.lineTo(29,-13);ctx.lineTo(19,-48);ctx.fill();ctx.strokeStyle='#1b2921';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-14,-10);ctx.lineTo(-18,-1);ctx.moveTo(18,-10);ctx.lineTo(22,-1);ctx.stroke();ctx.fillStyle='#2f4839';ctx.fillRect(-24,-68,48,30);ctx.fillStyle='#6a7d63';ctx.fillRect(-27,-61,54,8);ctx.fillStyle='#d0b47b';ctx.beginPath();ctx.arc(0,-80,17,0,7);ctx.fill();ctx.fillStyle='#8c3e32';ctx.beginPath();ctx.arc(0,-83,19,Math.PI,7);ctx.fill();ctx.fillRect(-20,-94,40,12);ctx.fillStyle='#c4b37d';ctx.fillRect(-3,-82,6,4);ctx.strokeStyle='#bca66f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-14,-60);ctx.lineTo(-31,-35);ctx.lineTo(-42,-48);ctx.stroke();ctx.rotate(hero&&q.attack>0?-.45:0);ctx.strokeStyle='#c9c5b1';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(20,-60);ctx.lineTo(56,-47);ctx.stroke();ctx.fillStyle='#d8d2b7';ctx.beginPath();ctx.moveTo(54,-50);ctx.lineTo(94,-65);ctx.lineTo(58,-42);ctx.fill();ctx.restore();}
+function drawEnemy(e){ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.face,1);ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(0,2,32,7,0,0,7);ctx.fill();ctx.fillStyle=e.kind==='wraith'?'#3e5148':'#4b3a32';ctx.beginPath();ctx.moveTo(-24,-52);ctx.lineTo(-17,-10);ctx.lineTo(18,-10);ctx.lineTo(24,-52);ctx.fill();ctx.fillStyle='#9e9e80';ctx.beginPath();ctx.arc(0,-65,14,0,7);ctx.fill();ctx.fillStyle=e.kind==='wraith'?'#3d6151':'#6a3029';ctx.beginPath();ctx.moveTo(-19,-58);ctx.lineTo(-25,-93);ctx.lineTo(25,-93);ctx.lineTo(19,-58);ctx.fill();ctx.fillStyle='#b0a78c';ctx.fillRect(-4,-69,8,4);ctx.strokeStyle='#9f9b7b';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(16,-54);ctx.lineTo(48,-27);ctx.stroke();ctx.restore();}
+function loop(t){let dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop);}requestAnimationFrame(loop);
+</script>
+</body>
+</html>
