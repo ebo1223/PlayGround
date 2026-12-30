@@ -30,9 +30,18 @@
     .lede { max-width:430px; margin:20px auto 28px; color:#c3cbb8; line-height:1.6; font-size:15px; }
     button { pointer-events:auto; border:1px solid var(--gold); background:transparent; color:var(--cream); min-width:190px; padding:14px 24px; text-transform:uppercase; letter-spacing:.22em; font:700 12px Arial,sans-serif; cursor:pointer; transition:.18s; }
     button:hover { background:var(--gold); color:#09140f; }
-    .keys { display:flex; justify-content:center; gap:22px; margin-top:24px; color:#97a492; font:700 10px Arial,sans-serif; text-transform:uppercase; letter-spacing:.12em; }
+    .keys { display:flex; justify-content:center; flex-wrap:wrap; gap:12px 22px; margin-top:24px; color:#97a492; font:700 10px Arial,sans-serif; text-transform:uppercase; letter-spacing:.12em; }
     kbd { display:inline-grid; place-items:center; min-width:25px; height:25px; margin-right:5px; border:1px solid #71806d; color:#dde4d1; font-size:11px; }
     #message { position:fixed; left:50%; bottom:42px; transform:translateX(-50%); text-align:center; text-transform:uppercase; letter-spacing:.25em; font:700 12px Arial,sans-serif; color:#c8d1bd; text-shadow:0 2px 8px #000; }
+    #enemyHud { position:fixed; left:50%; top:78px; width:220px; transform:translateX(-50%); opacity:0; transition:opacity .12s; text-align:center; pointer-events:none; }
+    #enemyHud.show { opacity:1; }
+    #enemyName { margin-bottom:5px; text-transform:uppercase; letter-spacing:.18em; font:700 9px Arial,sans-serif; color:#d0d6c2; }
+    #enemyTrack { height:5px; background:rgba(2,8,6,.72); border:1px solid rgba(208,214,194,.28); }
+    #enemyBar { height:100%; background:#a85a46; width:100%; }
+    #touch { display:none; position:fixed; inset:auto 16px 16px 16px; justify-content:space-between; pointer-events:none; }
+    .touchGroup { display:flex; gap:8px; }
+    .touchKey { width:52px; height:52px; display:grid; place-items:center; border:1px solid rgba(220,174,98,.6); border-radius:50%; background:rgba(5,18,12,.72); color:#eadcbd; pointer-events:auto; user-select:none; font:700 16px Arial,sans-serif; }
+    @media (pointer:coarse) { #touch { display:flex; } #message { bottom:82px; } }
   </style>
 </head>
 <body>
@@ -52,9 +61,11 @@
       <h1 id="title">The Celtic<em>Guardian</em></h1>
       <p class="lede" id="lede">The shadow hosts have crossed the old border. Take up your blade, protect the sacred grove, and awaken the runes of the earth.</p>
       <button id="start">Begin the Watch</button>
-      <div class="keys"><span><kbd>A</kbd><kbd>D</kbd> Move</span><span><kbd>J</kbd> Strike</span><span><kbd>K</kbd> Rune</span></div>
+      <div class="keys"><span><kbd>A</kbd><kbd>D</kbd> Move</span><span><kbd>W</kbd> Jump</span><span><kbd>J</kbd> Strike</span><span><kbd>K</kbd> Rune</span></div>
     </div>
   </div>
+  <div id="enemyHud"><div id="enemyName">Shadow Raider</div><div id="enemyTrack"><div id="enemyBar"></div></div></div>
+  <div id="touch"><div class="touchGroup"><div class="touchKey" data-key="a">◀</div><div class="touchKey" data-key="d">▶</div></div><div class="touchGroup"><div class="touchKey" data-key="j">J</div><div class="touchKey" data-key="k">K</div></div></div>
   <div id="message"></div>
 <script>
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
@@ -62,12 +73,19 @@ let W,H,ground,scale,time=0,last=0,running=false,started=false,shake=0;
 const panel=document.getElementById('panel'),title=document.getElementById('title'),eyebrow=document.getElementById('eyebrow'),lede=document.getElementById('lede'),startBtn=document.getElementById('start'),message=document.getElementById('message');
 const keys={};
 let p,enemies=[],particles=[],runes=[],wave=1,gameEnd=false;
+const enemyHud=document.getElementById('enemyHud'),enemyName=document.getElementById('enemyName'),enemyBar=document.getElementById('enemyBar');
 function resize(){ const d=Math.min(devicePixelRatio||1,2); W=innerWidth;H=innerHeight;canvas.width=W*d;canvas.height=H*d;ctx.setTransform(d,0,0,d,0,0);ground=H*.74; }
 addEventListener('resize',resize);resize();
-function reset(){ p={x:W*.28,y:ground,vx:0,vy:0,hp:100,runes:0,face:1,attack:0,runeCd:0,inv:0,step:0}; enemies=[]; particles=[]; runes=[]; wave=1; gameEnd=false; spawnWave(); updateHud(); }
-function spawnWave(){ enemies=[]; const n=3+wave*2; for(let i=0;i<n;i++){ const side=i%2?1:-1; enemies.push({x:W*.8+side*(i*.45*130)%Math.max(250,W*.28),y:ground,vx:0,hp:28+wave*8,face:-1,attack:0,hurt:0,kind:i===n-1&&wave===3?'wraith':'raider',step:i}); } message.textContent='Wave '+wave+' — Hold the Grove'; setTimeout(()=>{if(running)message.textContent='';},2200); }
+function reset(){ p={x:W*.28,y:ground,vx:0,vy:0,hp:100,runes:0,face:1,attack:0,runeCd:0,inv:0,step:0}; enemies=[]; particles=[]; runes=[]; wave=1; gameEnd=false; enemyHud.classList.remove('show'); spawnWave(); updateHud(); }
+function spawnWave(){ enemies=[]; const n=3+wave*2; for(let i=0;i<n;i++){ const side=i%2?1:-1; const kind=i===n-1&&wave===3?'wraith':'raider'; const maxHp=kind==='wraith'?72:36+wave*10; enemies.push({x:Math.max(W*.62,Math.min(W*.9,W*.72+i*48*side)),y:ground,vx:0,hp:maxHp,maxHp,face:-1,attack:0,hurt:0,kind,step:i}); } p.hp=Math.min(100,p.hp+18); p.runes=Math.min(100,p.runes+10); message.textContent='Wave '+wave+' — Hold the Grove'; setTimeout(()=>{if(running)message.textContent='';},2200); }
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['j','k','a','d','w',' '].includes(e.key.toLowerCase()))e.preventDefault();});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+for(const el of document.querySelectorAll('.touchKey')){
+  const key=el.dataset.key;
+  el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;el.setPointerCapture(e.pointerId);});
+  el.addEventListener('pointerup',()=>keys[key]=false);
+  el.addEventListener('pointercancel',()=>keys[key]=false);
+}
 startBtn.onclick=()=>{ started=true; running=true; panel.classList.add('hidden'); reset(); };
 function attack(){ if(p.attack<=0){p.attack=.38; shake=2; for(const e of enemies){ if(Math.abs(e.x-p.x)<92&&Math.sign(e.x-p.x||1)===p.face){ e.hp-=22;p.runes=Math.min(100,p.runes+5); burst(e.x,e.y-55,'#cbd9b3',8); } } } }
 function runeAttack(){ if(p.runeCd<=0&&p.runes>=25){p.runes-=25;p.runeCd=1.2;burst(p.x,p.y-75,'#95c6b7',26);shake=8; for(const e of enemies) if(Math.abs(e.x-p.x)<270){e.hp-=35;burst(e.x,e.y-55,'#b4d7c2',12);} } }
