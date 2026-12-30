@@ -77,7 +77,7 @@ function strike(){if(!playing||player.attack>0)return;player.attack=.28;slashes.
 addEventListener('keydown',e=>{keys[e.key.toLower?e.key.toLowerCase():e.key]=true;if(e.code==='Space'){e.preventDefault();strike()}});
 addEventListener('keyup',e=>keys[e.key.toLower?e.key.toLowerCase():e.key]=false);
 canvas.addEventListener('pointerdown',e=>{if(playing){canvas.setPointerCapture(e.pointerId);keys.mouse=true;strike()}});
-canvas.addEventListener('pointermove',e=>{if(!playing)return;const r=canvas.getBoundingRect?.()||canvas.getBoundingClientRect();player.angle=Math.atan2(e.clientY-r.top-player.y,e.clientX-r.left-player.x)});
+canvas.addEventListener('pointermove',e=>{if(!playing)return;const r=canvas.getBoundingClientRect();player.angle=Math.atan2(e.clientY-r.top-player.y,e.clientX-r.left-player.x)});
 canvas.addEventListener('pointerup',()=>keys.mouse=false);
 function burst(x,y,c,n=12){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=30+Math.random()*100;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.4+Math.random()**.5,max:1,c,r:1+Math.random()*3})}}
 function update(dt){
@@ -99,7 +99,18 @@ function update(dt){
       else{honor-=e.heavy?16:9;player.inv=.75;burst(player.x,player.y,'#bd5c43',14);updateHud();if(honor<=0)return endGame(false)}
     }
   }
-  if(player.attack>0){for(const e of enemies){const da=Math.atan2(e.y-player.y,e.x-player.x)-player.angle;let d=Math.atan2(Math.sin(da),Math.cos(da));const dist=Math.hypot(e.x-player.x,e.y-player.y);if(Math.abs(d)<1.05&&dist<72){if(!e.justHit){e.health--;e.hit=.15;e.justHit=true;burst(e.x,e.y,e.heavy?'#9ab55c':'#d8bf72',e.heavy?8:6);if(e.health<=0){score+=e.heavy?3:1;gold+=e.heavy?2:1;floating.push({x:e.x,y:e.y,text:e.heavy?'RAVAGER +3':'+1',life:1})}}}}
+  if(player.attack>0){
+    for(const e of enemies){
+      const da=Math.atan2(e.y-player.y,e.x-player.x)-player.angle;
+      const d=Math.atan2(Math.sin(da),Math.cos(da));
+      const dist=Math.hypot(e.x-player.x,e.y-player.y);
+      if(Math.abs(d)<1.05&&dist<72&&!e.justHit){
+        e.health--;e.hit=.15;e.justHit=true;
+        burst(e.x,e.y,e.heavy?'#9ab55c':'#d8bf72',e.heavy?8:6);
+        if(e.health<=0){score+=e.heavy?3:1;gold+=e.heavy?2:1;floating.push({x:e.x,y:e.y,text:e.heavy?'RAVAGER +3':'+1',life:1})}
+      }
+    }
+  }
   for(const e of enemies)e.justHit=false;
   for(let i=enemies.length-1;i>=0;i--)if(enemies[i].health<=0){burst(enemies[i].x,enemies[i].y,'#7f2f29',16);enemies.splice(i,1);updateHud()}
   for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;if(p.life<=0)particles.splice(i,1)}
