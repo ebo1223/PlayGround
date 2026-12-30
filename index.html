@@ -15,6 +15,12 @@
     #stats { display:flex; gap:18px; font-size:14px; }
     .stat b { color:#dfe9c6; }
     #controls { position:fixed; left:20px; bottom:16px; padding:7px 10px; font:12px Arial,sans-serif; background:rgba(7,20,15,.72); border-radius:6px; color:#b9c8a9; }
+    #mobile { display:none; position:fixed; inset:auto 16px 16px; justify-content:space-between; pointer-events:none; }
+    .touchpad { width:138px; height:138px; position:relative; pointer-events:auto; }
+    .touchbtn { position:absolute; width:44px; height:44px; border:1px solid rgba(220,199,134,.55); border-radius:50%; background:rgba(20,43,31,.82); color:#eed99a; font:18px Arial,sans-serif; }
+    #up {left:47px;top:0} #down{left:47px;bottom:0} #left{left:0;top:47px} #right{right:0;top:47px}
+    #strike { width:82px; height:82px; align-self:flex-end; margin:0 18px 18px 0; border-radius:50%; pointer-events:auto; border:2px solid #a98a48; background:rgba(47,77,55,.9); color:#f0dea7; font:13px Georgia,serif; }
+    @media (pointer:coarse), (max-width:700px) { #controls {display:none} #mobile{display:flex} }
     #wave { position:fixed; top:84px; left:50%; transform:translateX(-50%); color:#f1dfab; letter-spacing:.12em; text-align:center; opacity:0; transition:opacity .5s; font-size:24px; }
     #intro, #gameover { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle,rgba(20,53,35,.35),rgba(3,10,7,.94)); z-index:5; }
     #intro.hidden, #gameover.hidden { display:none; }
@@ -38,6 +44,13 @@
   </div>
   <div id="wave"></div>
   <div id="controls">WASD / ARROWS — Move · SPACE — Strike · Hold CLICK — Strike · J — Guard</div>
+  <div id="mobile">
+    <div class="touchpad">
+      <button class="touchbtn" id="up">▲</button><button class="touchbtn" id="down">▼</button>
+      <button class="touchbtn" id="left">◀</button><button class="touchbtn" id="right">▶</button>
+    </div>
+    <button id="strike">STRIKE</button>
+  </div>
   <div id="intro">
     <div class="card">
       <div class="knot">᚛ ᚜ ᚛ ᚜</div>
@@ -89,7 +102,10 @@ function update(dt){
   player.attack=Math.max(0,player.attack-dt);player.inv=Math.max(0,player.inv-dt);
   if(keys.mouse&&player.attack<=0)strike();
   spawnTimer-=dt;if(spawnTimer<=0){spawnEnemy();const base=Math.max(.38,1.65-wave*.08);spawnTimer=base*(.55+Math.random()*.75)}
-  if(t>wave*22){wave++;gold+=2;announce('WAVE '+wave+' — THE RAIDERS GATHER');updateHud()}
+  if(t>wave*22){
+    if(wave>=10){return endGame(true)}
+    wave++;gold+=2;announce('WAVE '+wave+' — THE RAIDERS GATHER');updateHud()
+  }
   for(const e of enemies){
     e.angle=Math.atan2(player.y-e.y,player.x-e.x);e.hit=Math.max(0,e.hit-dt);
     const dist=Math.hypot(player.x-e.x,player.y-e.y);
@@ -133,7 +149,14 @@ function draw(){
 function loop(now){const dt=Math.min(.033,(now-last)/1000||0);last=now;update(dt);draw();requestAnimationFrame(loop)}
 function endGame(won){playing=false;document.getElementById('ending').textContent=won?'THE TRIBE ENDURES':'THE FIRE FADES';document.getElementById('final').textContent='War band defeated: '+score+' · Gold earned: '+gold+' · Final wave: '+wave;document.getElementById('gameover').classList.remove('hidden')}
 function start(){reset();document.getElementById('intro').classList.add('hidden');document.getElementById('gameover').classList.add('hidden');playing=true;announce('WAVE 1 — HOLD THE CIRCLE');last=performance.now();}
-document.getElementById('start').addEventListener('click',start);document.getElementById('restart').addEventListener('click',start);reset();requestAnimationFrame(loop);
+document.getElementById('start').addEventListener('click',start);document.getElementById('restart').addEventListener('click',start);
+for(const [id,key] of [['up','w'],['down','s'],['left','a'],['right','d']]){
+  const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventPrevent;keys[key]=true;el.setPointerCapture(e.pointerId)});el.addEventListener('pointerup',()=>keys[key]=false);el.addEventListener('pointercancel',()=>keys[key]=false);
+}
+document.getElementById('strike').addEventListener('pointerdown',e=>{e.preventDefault();strike()});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+document.addEventListener('visibilitychange',()=>{paused=document.hidden});
+reset();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
