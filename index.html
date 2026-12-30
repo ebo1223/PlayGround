@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Irish Spirit Fighters</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin:0; overflow:hidden; background:#07130d; font-family: Georgia, 'Times New Roman', serif; }
+    canvas { display:block; width:100vw; height:100vh; }
+    #hud { position:fixed; inset:0; pointer-events:none; color:#f9f2d2; text-shadow:0 2px 3px #000; }
+    .top { position:absolute; top:20px; left:28px; right:28px; display:flex; justify-content:space-between; align-items:flex-start; }
+    .brand { font-size:20px; letter-spacing:3px; text-transform:uppercase; color:#e7d69a; }
+    .brand b { display:block; font-size:32px; letter-spacing:1px; color:#fff5ca; }
+    .scorebox { text-align:right; }
+    .scorebox small { display:block; color:#b9c8a5; font-size:12px; letter-spacing:3px; }
+    #score { font-size:38px; font-weight:bold; }
+    #health { position:absolute; left:28px; bottom:26px; width:260px; }
+    #healthLabel { display:flex; justify-content:space-between; font-size:13px; letter-spacing:2px; margin-bottom:6px; }
+    .bar { height:12px; border:2px solid #e8ddb2; background:#1a2117; box-shadow:0 2px 8px #000; }
+    #healthFill { height:100%; width:100%; background:linear-gradient(90deg,#9bdc75,#d9d36d); transition:width .15s; }
+    #ammo { position:absolute; right:28px; bottom:28px; display:flex; gap:8px; }
+    .gem { width:18px; height:18px; border:2px solid #e7dca6; transform:rotate(45deg); background:#4f7852; box-shadow:0 0 10px #7ecf84; }
+    .gem.empty { background:#1b241c; box-shadow:none; opacity:.65; }
+    #wave { position:absolute; top:86px; left:50%; transform:translateX(-50%); font-size:15px; letter-spacing:4px; color:#d7c990; }
+    #message { position:absolute; inset:0; display:flex; flex-direction:none; align-items:center; justify-content:center; flex-direction:column; background:rgba(4,14,9,.72); pointer-events:auto; text-align:center; transition:opacity .25s; }
+    #message.hidden { opacity:0; pointer-events:none; }
+    #message h1 { margin:0 0 8px; font-size:58px; color:#fff1bc; letter-spacing:2px; }
+    #message p { margin:6px 20px 22px; color:#cfdbbf; font-size:17px; }
+    #message button { pointer-events:auto; border:1px solid #e4d9aa; color:#fff3c4; background:#31593d; padding:13px 28px; font:700 16px Georgia,serif; letter-spacing:2px; cursor:pointer; box-shadow:0 5px 20px #000; }
+    #message button:hover { background:#467b53; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div class="top"><div class="brand"><b>Irish Spirit</b> Fighters</div><div class="scorebox"><small>SOULS BANISHED</small><span id="score">000</span></div></div>
+    <div id="wave">HOLLOW WOODS · WAVE 1</div>
+    <div id="health"><div id="healthLabel"><span>VITALITY</span><span id="hpText">100</span></div><div class="bar"><div id="healthFill"></div></div></div>
+    <div id="ammo"><div class="gem"></div><div class="gem"></div><div class="gem"></div><div class="gem"></div><div class="gem"></div></div>
+    <div id="message"><h1 id="title">IRISH SPIRIT FIGHTERS</h1><p id="subtitle">Defend the old grove from the Hollow host</p><button id="start">ENTER THE GROVE</button></div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
