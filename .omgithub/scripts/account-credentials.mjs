@@ -18,6 +18,8 @@ export function credentialWorkSettled(env) {
   if (existsSync(join(directory, 'active-validation.json'))) return false
   if (!existsSync(join(directory, 'main-model'))) return true
   if (!existsSync(join(directory, 'opencode-run.exit'))) return false
+  // A failed main turn never starts a delivery. Waiting for one would only delay the final checkpoint.
+  if (readFileSync(join(directory, 'opencode-run.exit'), 'utf8').trim() !== '0') return true
   try { return ['ready', 'failed'].includes(JSON.parse(readFileSync(join(directory, 'deployment-status.json'), 'utf8')).state) }
   catch { return true }
 }
@@ -61,10 +63,11 @@ export function createCredentialClient({ env = process.env, request = fetch, mas
   async function load() {
     const data = await call({ use_auth: true })
     if (data.fusion_required === true && (data.fusion_route !== 'shared' || !data.secrets?.FUSION_ACCESS_TOKEN)) throw new Error('Required shared Fusion unavailable; refusing free-model fallback')
+    writeEnv(env.GITHUB_ENV, 'OMG_GENERATION_DOCS_ENABLED', String(data.generation_docs_enabled !== false))
     writeEnv(env.GITHUB_ENV, 'FUSION_ROUTE', ['own', 'shared', 'none'].includes(data.fusion_route) ? data.fusion_route : 'none')
     writeEnv(env.GITHUB_ENV, 'FUSION_REQUIRE_SHARED', data.fusion_required === true ? 'true' : 'false')
     writeEnv(env.GITHUB_ENV, 'FUSION_FORCE_SHARED_TEST', data.fusion_force_test === true ? 'true' : 'false')
-    if (data.debug_ssh_public_key && !env.AGENTSWEB_SSH_PUBLIC_KEY) {
+    if (data.debug_ssh_public_key && !env.AGENTSWEB_SSH_PUBLIC_KEY && env.OMGITHUB_HOST !== 'colab') {
       if (!/^ssh-ed25519 [A-Za-z0-9+/=]+(?: [^\r\n]+)?$/.test(data.debug_ssh_public_key)) throw new Error('Invalid debug public key')
       writeEnv(env.GITHUB_ENV, 'AGENTSWEB_SSH_PUBLIC_KEY', data.debug_ssh_public_key)
       writeEnv(env.GITHUB_ENV, 'AGENTSWEB_SSH_ENABLED', 'true')
